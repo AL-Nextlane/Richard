@@ -2,11 +2,11 @@
 
 ## Séance du 1er décembre 2026
 
-1. **Réduire ce qui vient de Zendesk pour l'affichage**
+1. ✅ **Fait le 30/11 au soir** (lien retiré, champs et groupes gardés 10 min en mémoire, lectures en parallèle). **Réduire ce qui vient de Zendesk pour l'affichage**
    - Alléger la réponse de la fonction `zendesk-tableau` (dépôt Affectation-tickets) : ne plus renvoyer `lien` (le front le reconstruit à partir de l'`id`), ne demander les noms (demandeurs, organisations, groupes) que pour les colonnes affichées.
    - Moins d'appels Zendesk = réponse plus rapide.
 
-2. **Module « tickets non pris en charge d'un client »**
+2. ✅ **Fait le 30/11 au soir : module Z-TCP** (liste de clients dans l'en-tête du module + saisie d'un code grp_c ; action `client`). Reste : la liste des clients à suivre. **Module « tickets non pris en charge d'un client »**
    - Choisir un client (organisation Zendesk) et afficher ses tickets non assignés.
    - Piste : nouvelle action `client` dans `zendesk-tableau`, recherche `type:ticket organization:<id> assignee:none status<solved`, et recherche d'organisation par nom pour le choix.
    - Enregistrer quelques clients favoris et passer rapidement de l'un à l'autre (stockage Supabase pour les retrouver sur tous les postes, ou navigateur pour plus de simplicité).
@@ -15,9 +15,19 @@
    - Deux colonnes : tickets Zendesk à gauche, tickets Jira à droite, filtrées sur le même client.
    - Les colonnes passent l'une sous l'autre sur un écran étroit.
 
-4. **Aperçu de la description au survol** (comme dans Zendesk)
+4. ✅ **Fait le 30/11 au soir** (champ `apercu`, 250 caractères ; bulle après 400 ms sur les lignes de Z-ouvert et Z-pause). **Aperçu de la description au survol** (comme dans Zendesk)
    - La recherche Zendesk renvoie déjà `description` (premier message) : en renvoyer seulement les 200 à 300 premiers caractères, sans retours à la ligne superflus.
    - Infobulle au survol d'une ligne, avec un court délai pour éviter le clignotement.
+
+## Plus tard
+
+- **Migrer l'ancien outil Jira (`E:\Dev\support-dashboard`, hébergé sur Render) vers Supabase**, sous un nouveau nom à choisir.
+  - `/api/bugs` devient la fonction `jira` enrichie (filtres statuts, assignés, rapporteurs, versions, client, produit, période, liste des rapporteurs de l'équipe). Pagination côté page : une page de 100 bugs par appel avec `nextPageToken`, pour respecter les limites des fonctions gratuites.
+  - `/api/zendesk` (tickets fermés par technicien) devient une action de `zendesk-tableau`.
+  - `/api/config`, le PIN et `config.json` disparaissent, remplacés par la connexion Supabase et les secrets.
+  - La page (`public/index.html`) est hébergée sur GitHub Pages : page séparée dans ce site, ou intégrée au tableau de bord (à décider).
+  - Ensuite : arrêter Render, retirer le jeton de ses variables, régénérer le jeton Jira.
+  - Raison de sécurité : sur Render, `GET /api/config` renvoie le jeton Jira à quiconque ouvre l'adresse (le PIN n'est vérifié que dans la page).
 
 ## Règles à respecter
 

@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tableau de bord support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tableau de bord d'avion : tout sur un écran, dense, rien de décoratif.
+   Couleurs : bleu Zendesk #2a6fdb, magenta Jira #e0115f, orange R&D #eb6834, gris attente #9aa7bb.
+   Thème sombre quasi noir et sobre (pas de bleu nuit ni de dégradés). Ne pas changer les couleurs des statuts Jira. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0e1014);--panel:light-dark(#fff,#16191f);--ink:light-dark(#101828,#e6e9ef);--mut:light-dark(#5b667a,#8b94a3);--line:light-dark(#e1e5ed,#262b34);--head:light-dark(#f6f8fb,#1b1f26);--hover:light-dark(#f1f5fd,#1d222b);
+--band:light-dark(#0b1f4b,#08090c);--band-in:light-dark(#13295c,#16191f);--band-bd:light-dark(#3a4f86,#2b3038);--band-a:light-dark(#16306b,#1b1f26);--band-ah:light-dark(#1f3e86,#262b34);--band-mut:light-dark(#b9c6e4,#8b94a3);
+--zd:#2a6fdb;--jira:#e0115f;--rd:#eb6834;--wait:#9aa7bb;--oth:light-dark(#5b667a,#6e7681);--warn:light-dark(#b45309,#f5a524);--err:light-dark(#c0262d,#ff6b6b);--ok:#3fb950;
+--jg-fg:light-dark(#42526e,#adbac7);--jg-bg:light-dark(#dfe1e6,#1c2128);--jb-fg:light-dark(#0052cc,#58a6ff);--jb-bg:light-dark(#deebff,#0d2a45);--jv-fg:light-dark(#006644,#3fb950);--jv-bg:light-dark(#e3fcef,#0a2d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+.g{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+
+/* Connexion */
+.auth{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.auth form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+.auth h1{font:700 18px/1.2 "Red Hat Display",system-ui,sans-serif;margin:0}
+.auth p{margin:0;color:var(--mut)}
+.auth label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.auth input{font:inherit;font-size:14px;height:34px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.auth .bt{height:34px;border:0;border-radius:6px;background:var(--zd);color:#fff;font-weight:600}
+.auth .bt:disabled{opacity:.6;cursor:default}
+.auth .lnk{background:none;border:0;color:var(--zd);padding:0;align-self:flex-start;font-size:12px}
+.msg{font-size:12.5px;min-height:1em}
+.msg.err{color:var(--err)}
+.wait{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+
+/* Bandeau */
+.top{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:44px;padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:6px}
+.top h1{font:700 16px/1 "Red Hat Display",system-ui,sans-serif;margin:0;white-space:nowrap}
+.top select,.top input{font:inherit;font-size:14px;height:30px;border-radius:6px;border:1px solid var(--band-bd);background:var(--band-in);color:#fff;padding:0 8px}
+.top select{min-width:190px;max-width:280px}
+.top input{width:180px}
+.top input::placeholder{color:var(--band-mut)}
+.ib{height:30px;min-width:30px;border-radius:6px;border:1px solid var(--band-bd);background:var(--band-in);color:#fff;padding:0 8px;font-size:12px}
+.ib:hover{background:var(--band-ah)}
+.sync{color:var(--band-mut);font-size:12px;white-space:nowrap}
+.sync b{font-weight:600;color:var(--band-mut)}
+.sync b.ok{color:var(--ok)}.sync b.ko{color:var(--err)}
+.short{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;align-items:center}
+.short a{color:#dfe6f7;text-decoration:none;font-size:12px;padding:5px 8px;border-radius:5px;background:var(--band-a);white-space:nowrap}
+.short a:hover{background:var(--band-ah)}
+
+/* Ligne d'instruments */
+.inst{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--line);min-height:48px}
+.who{display:flex;flex-direction:column;justify-content:center;padding:6px 14px 6px 0;margin-right:4px;border-right:1px solid var(--line)}
+.who b{font-size:14px}
+.who span{color:var(--mut);font-size:11.5px}
+.k{display:flex;flex-direction:column;justify-content:center;padding:5px 12px;border-right:1px solid var(--line);cursor:pointer;border-top:3px solid transparent}
+.k:hover{background:var(--hover)}
+.k[aria-pressed=true]{background:var(--hover);border-top-color:var(--c,var(--ink))}
+.k b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
+.k span{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.k b small{font-size:14px;font-weight:600;color:var(--mut)}
+.k.ro{cursor:default}.k.ro:hover{background:none}
+.load{flex:1 1 220px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 0 6px 12px}
+.load span{font-size:11.5px;color:var(--mut)}
+.bar{display:flex;height:8px;border-radius:2px;overflow:hidden;gap:1px;background:var(--line)}
+.hint{display:flex;align-items:center;color:var(--mut);padding:6px 0}
+
+/* Tableaux */
+main{flex:1;display:grid;grid-template-columns:var(--colonnes,minmax(0,1.3fr) minmax(0,1fr));gap:8px;padding-block:8px;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0}
+/* Modules empilés : part égale de la hauteur, mais jamais plus que leur contenu ; la place laissée par un module
+   court revient aux autres. Chacun défile séparément et garde au moins quelques lignes visibles. */
+.col>.p{flex:1 1 0;max-height:max-content;min-height:150px}
+.col>.p:only-child{max-height:none}
+/* Module avec un nombre de lignes fixé (option « lignes » de MODULES) : hauteur de son contenu, plafonnée par le script */
+.col>.p[data-lignes]{flex:0 1 auto;max-height:none}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph h2{margin:0;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.ph h2 i{width:8px;height:8px;border-radius:2px}
+.ph h2 span{color:var(--mut);font-weight:500}
+.ph small{color:var(--mut);font-size:12px;margin-left:auto;white-space:nowrap}
+.ctl{display:flex;gap:4px;align-items:center}
+.ctl select,.ctl input{font:inherit;font-size:12px;height:24px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 6px}
+.ctl select{max-width:14em}
+.ctl input{width:8.5em}
+.ctl input.err{border-color:var(--err)}
+.ph{position:relative}
+.ctl .m-rech{width:9em}
+.m-col{height:24px;width:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--mut);padding:0}
+.m-col:hover,.m-col[aria-expanded=true]{color:var(--ink);border-color:var(--mut)}
+/* Bouton à bascule dans l'en-tête d'un module (ex. « Nouveaux < 24 h » de Z-Prio) */
+.m-btn{height:24px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--mut);padding:0 8px;font-size:12px;white-space:nowrap}
+.m-btn:hover{color:var(--ink);border-color:var(--mut)}
+.m-btn[aria-pressed=true]{background:var(--zd);border-color:var(--zd);color:#fff}
+/* Bouton « Nouveaux < 24 h » de Z-Prio : en couleur (ambre) pour être repéré ; plein quand il est actif */
+.m-btn.prio-24{font-weight:600;color:light-dark(#9a5b00,#f5a524);border-color:light-dark(#e0a040,#f5a524);background:light-dark(#fff4e0,rgba(245,165,36,.14))}
+.m-btn.prio-24:hover{background:light-dark(#ffe9c2,rgba(245,165,36,.26))}
+.m-btn.prio-24[aria-pressed=true]{background:#f5a524;border-color:#f5a524;color:#2b1700}
+/* Menu des colonnes à afficher (bouton filtre) */
+.menu-col{position:absolute;right:8px;top:calc(100% - 2px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:12em}
+.menu-col input[type=checkbox]{width:auto;height:auto;margin:0;padding:0;accent-color:var(--zd)}
+.menu-col label{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:2px 0;cursor:pointer;white-space:nowrap}
+.menu-col button{margin-top:4px;font-size:11.5px;background:none;border:0;border-top:1px solid var(--line);color:var(--zd);padding:6px 0 2px;text-align:left}
+/* Poignées de largeur entre les colonnes, et largeurs réglées à la main (table.fixe) */
+/* Poignée toujours visible (trait vertical entre deux en-têtes), plus marquée au survol de l'en-tête,
+   bleue et plus épaisse sous la souris ; zone de prise de 12 px pour l'attraper facilement */
+.poignee{position:absolute;top:0;right:-6px;width:12px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+.poignee::after{content:"";position:absolute;left:5px;top:18%;height:64%;width:2px;border-radius:1px;background:light-dark(#c3cad6,#3a414d);transition:background .1s,width .1s,left .1s}
+thead:hover .poignee::after{background:var(--mut)}
+.poignee:hover::after,.poignee.actif::after{background:var(--zd);width:4px;left:4px}
+body.redim{cursor:col-resize;user-select:none}
+body.redim-h{cursor:row-resize;user-select:none}
+/* Poignée horizontale entre deux modules empilés : occupe l'espace entre eux (marges négatives = même écart qu'avant) */
+.sep-h{flex:none;height:8px;margin:-8px 0;position:relative;cursor:row-resize;touch-action:none;z-index:5}
+.sep-h::after{content:"";position:absolute;left:calc(50% - 24px);top:3px;width:48px;height:2px;border-radius:1px;background:light-dark(#c3cad6,#3a414d);transition:background .1s,height .1s,top .1s}
+.sep-h:hover::after,.sep-h.actif::after{background:var(--zd);height:4px;top:2px}
+table.fixe{table-layout:fixed}
+table.fixe td{overflow:hidden;text-overflow:ellipsis}
+table.fixe th{overflow:visible}
+table.fixe td.sj{max-width:none;width:auto;min-width:0}
+.scroll{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--head);font-size:11.5px;font-weight:600;color:var(--mut);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+th.n{text-align:right}
+th[data-s]::after{content:attr(data-s);margin-left:3px}
+td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+tr:hover td{background:var(--hover)}
+td.sj{white-space:normal;width:100%;max-width:0;min-width:12em}
+td.sj div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td a{font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+.zd a{color:var(--zd)}.jr a{color:var(--jira)}
+.cl{color:var(--mut);max-width:13em;overflow:hidden;text-overflow:ellipsis}
+.cl.court{max-width:7.5em}
+#m-bugs-jira td.sj{min-width:7em}
+#m-bugs-jira .cl.court{max-width:7em!important}
+#m-prio .cl.court{max-width:8em!important}
+.e{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:3px;color:#fff}
+/* Étiquettes de statut des modules Z : couleurs de Zendesk par catégorie (les statuts personnalisés prennent celle
+   de leur catégorie). On-hold est presque noir dans Zendesk : léger contour pour rester visible sur le thème sombre. */
+.e.zs-new{background:#ffb648;color:#703b15}
+.e.zs-open{background:#e34f32}
+.e.zs-pending{background:#3091ec}
+.e.zs-hold{background:#2f3941;box-shadow:inset 0 0 0 1px light-dark(transparent,#68737d)}
+.e.zs-solved,.e.zs-closed{background:#87929d}
+.js{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:.02em}
+.st{color:var(--warn);font-weight:600}
+.ch{color:var(--zd);font-weight:700;font-size:11px}
+.empty{padding:14px 10px;color:var(--mut);white-space:normal}
+.empty.err{color:var(--err)}
+
+/* Bulle d'aperçu au survol d'un ticket (modules Z) */
+.pop{position:fixed;z-index:10;max-width:440px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:8px 10px;font-size:12.5px;pointer-events:none}
+.pop b{display:block;margin-bottom:4px}
+.pop p{margin:0 0 6px;color:var(--ink);white-space:normal;line-height:1.4}
+.pop p.vide{color:var(--mut);font-style:italic}
+.pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;color:var(--mut);font-size:11.5px}
+.pop dd{margin:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr[data-t]{cursor:default}
+.foot{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12px;color:var(--mut);padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.foot .w{color:var(--warn)}
+.later{border:1px dashed var(--line);border-radius:4px;padding:1px 6px}
+/* Écran de référence : 24 pouces, 1920 × 1080 à 100 %, soit environ 1920 × 945 px utiles dans Edge.
+   À partir de 1700 px, les colonnes de texte court (client, assigné) ont plus de place avant d'être coupées. */
+@media(min-width:1700px){.cl{max-width:15em}.cl.court{max-width:11em}}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}html,body{height:auto}.p{min-height:auto}.col>.p{flex:none!important;max-height:none!important}.sep-h{display:none}}
+@media(max-width:600px){table.fixe{table-layout:auto;width:auto!important}table.fixe col{width:auto!important}.poignee{display:none}.top select,.top input{width:100%;min-width:0;max-width:none}.short{margin-left:0}.who{width:100%;border-right:0;border-bottom:1px solid var(--line)}.k{padding:5px 9px}.load{flex-basis:100%;padding-left:0}.hs{display:none}}
+</style>
+</head>
+<body>
+
+<!-- Connexion (mêmes comptes que l'application d'affectation) -->
+<section class="auth" id="auth" hidden>
+  <form id="loginForm">
+    <h1>Tableau de bord support</h1>
+    <p id="authLede">Connectez-vous avec votre compte de l'application d'affectation.</p>
+    <label>Adresse e-mail<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label>Mot de passe<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="bt" id="loginBtn" type="submit">Se connecter</button>
+    <button class="lnk" id="forgotBtn" type="button">Mot de passe oublié</button>
+    <div class="msg" id="authMsg" role="status"></div>
+  </form>
+  <form id="pwForm" hidden>
+    <h1>Choisir un mot de passe</h1>
+    <label>Nouveau mot de passe<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Confirmer<input id="newPassword2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="bt" type="submit">Enregistrer</button>
+    <div class="msg" id="pwMsg" role="status"></div>
+  </form>
+</section>
+
+<div class="wait" id="loading">Chargement…</div>
+
+<!-- Tableau de bord -->
+<div id="app" hidden style="display:contents">
+<header class="top g">
+  <h1>Support</h1>
+  <select id="agent" aria-label="Agent"><option>Chargement des agents…</option></select>
+  <input id="q" type="search" placeholder="Filtrer : client, sujet, n°…" aria-label="Filtrer les deux tableaux">
+  <button class="ib" id="refresh" type="button" title="Actualiser" aria-label="Actualiser">↻</button>
+  <span class="sync" id="sync"></span>
+  <nav class="short" id="short" aria-label="Raccourcis"></nav>
+  <button class="ib" id="logout" type="button" title="Se déconnecter">Déconnexion</button>
+</header>
+
+<section class="inst g" id="inst" aria-live="polite"></section>
+
+<!-- Modules : construits par le script à partir de la liste MODULES -->
+<main class="g" id="modules"></main>
+
+<footer class="foot g" id="foot"></footer>
+<div class="pop" id="pop" hidden role="tooltip"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+'use strict';
+// Clé publique « anon » (publique par nature, la même que l'application d'affectation)
+const SUPABASE_URL = 'https://xuojhzkdvepjusgxdyky.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1b2poemtkdmVwanVzZ3hkeWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTU0NDAsImV4cCI6MjEwOTg5MTQ0MH0.ePfuW9voxvSwF3e5hCH5TXdKYpP_T3rnMY7a2m5iE_c';
+const ZENDESK = 'https://datafirst.zendesk.com';
+const JIRA = 'https://imawebgroup.atlassian.net';
+// Groupes Zendesk dont les membres apparaissent dans le menu des agents
+const GROUPES = [['360003100119', 'N1 ICS'], ['360003100139', 'N2 ICS'], ['26863683724828', 'CE']];
+// Raccourcis du bandeau (liste à compléter)
+const RACCOURCIS = [['Zendesk', ZENDESK + '/agent'], ['Jira', JIRA + '/jira/your-work']];
+// Module « Tickets Zendesk » : statuts affichés (identifiants Zendesk relevés le 30/11 avec zendesk-tableau {action:"statuts"}).
+// Les tickets en pause (On-hold, On-hold R&D) iront dans un autre module.
+const STATUTS_TICKETS_ZENDESK = {
+  '2128740': 'New', '2128760': 'Open', '18868551774876': 'Action required (JIRA)',
+  '2128780': 'Pending', '27442754279068': 'AI Agent', '12543442196764': 'Auto close',
+};
+// Module J-ouvert : statuts Jira affichés (choix du 30/11). Comparaison sans majuscules ni accents (« A faire » = « À faire »).
+const STATUTS_BUGS_JIRA = ['à faire', 'backlog', 'blocked', 'en cours', 'pending test', 'ready to be released', 'revue en cours'];
+const normStatut = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+const STATUTS_BUGS_JIRA_N = STATUTS_BUGS_JIRA.map(normStatut);
+const afficheDansBugs = b => STATUTS_BUGS_JIRA_N.includes(normStatut(b.statut));
+// Module Z-TCP : clients proposés dans la liste de l'en-tête (code du tag grp_c des organisations, libellé affiché).
+// Liste à compléter ; on peut aussi saisir un code à la main dans le petit champ à côté.
+const CLIENTS_TCP = [
+  ['grp_c100740', 'Kroely (holding)'],
+  ['grp_c100517', 'Paul Kroely Automobiles'],
+  ['grp_c100110', 'BPM'],
+];
+// Statut « Auto close » (catégorie En attente) : compté entre parenthèses à côté des résolus du jour
+const STATUT_AUTO_CLOSE = '12543442196764';
+// Statut « Pending » : seul statut compté comme « Attente client » (pas AI Agent ni Auto close, correction du 30/11)
+const STATUT_PENDING = '2128780';
+// Secours si le statut personnalisé n'est pas connu : catégories Zendesk correspondantes
+const CATEGORIES_TICKETS_ZENDESK = ['new', 'open', 'pending'];
+const afficheDansTickets = t => t.statut_perso_id != null && t.statut_perso
+  ? String(t.statut_perso_id) in STATUTS_TICKETS_ZENDESK
+  : CATEGORIES_TICKETS_ZENDESK.includes(t.statut);
+
+const ET = {en_cours:['En cours','var(--zd)'], attente_client:['Attente client','var(--wait)'], pause_rd:['Pause R&D','var(--rd)'], pause_autre:['Pause autre','var(--oth)']};
+const JC = {new:'jg', indeterminate:'jb', done:'jv'};
+const JOUR = 864e5;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const jours = iso => { const t = Date.parse(iso); return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / JOUR)); };
+const dj = n => n == null ? '–' : n + ' j';
+const hm = s => { if (!s) return '–'; const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+
+let db, me = null;
+let agents = [], cur = '';             // agents proposés, zendesk_id choisi
+let zd = null, zdErr = '', zdLoad = false;
+let jr = null, jrErr = '', jrLoad = false;
+let agErr = '', majA = null, seq = 0;
+// Module Z-TCP : groupe client choisi (gardé dans le navigateur) et ses tickets
+let tcpCode = store.get('tcp') || '', tcp = null, tcpErr = '', tcpLoad = false, tcpSeq = 0;
+// Module Z-Prio : tickets prioritaires et choix « nouveaux seulement » (gardé dans le navigateur)
+let prio = null, prioErr = '', prioLoad = false, prioSeq = 0, prioNouveaux = store.get('prio24') === '1';
+let flt = '', q = '';
+
+// ---------- Colonnes possibles des tableaux ----------
+// Chaque colonne : t = en-tête ; c = classes communes à l'en-tête et aux cellules (n = nombre aligné à droite,
+// hs = masquée sur téléphone) ; cl = classes des cellules seulement ; v(x) = contenu HTML de la cellule ;
+// tip(x) = infobulle de la cellule ; s = champ de tri s'il diffère de la clé.
+const PRIO = '<span class="ch" title="Ticket prioritaire (tag ticket_challenge)">Prio </span>';
+const texte = (champ, t, o = {}) => ({ t, cl: 'cl', v: x => esc(x[champ] || '–'), tip: x => x[champ] || '', ...o });
+const COL_Z = { // tickets Zendesk (Z-ouvert, Z-pause, Z-TCP)
+  id: { t: 'N°', cl: 'zd', v: x => `<a href="${ZENDESK}/agent/tickets/${x.id}" target="_blank" rel="noopener">${x.id}</a>` },
+  statut: { t: 'Statut', s: 'lib', v: x => `<span class="e zs-${esc(x.statut)}"${x.tipEtat ? ` title="${esc(x.tipEtat)}"` : ''}>${esc(x.lib)}</span>` },
+  sujet: { t: 'Sujet', cl: 'sj', v: x => `<div>${x.challenge ? PRIO : ''}${esc(x.sujet)}</div>` },
+  organisation: texte('organisation', 'Client', { c: 'hs' }),
+  grp: { t: 'Grp', v: x => esc(x.grp || '–') },
+  prio: { t: 'Prio depuis', c: 'n', s: 'prioh', v: x => x.prioh == null ? '?' : x.prioh < 24 ? Math.floor(x.prioh) + ' h' : Math.floor(x.prioh / 24) + ' j',
+    tip: x => x.prio_depuis ? 'Mis en prioritaire le ' + new Date(x.prio_depuis).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'Date inconnue' },
+  age: { t: 'Âge', c: 'n', v: x => dj(x.age) },
+  sansmaj: { t: 'Sans MAJ', c: 'n', v: x => dj(x.sansmaj) },
+  temps: { t: 'Temps', c: 'n hs', v: x => hm(x.temps) },
+  motif: texte('motif', 'Motif', { tip: x => x.motif_pause || '' }),
+  categorie: texte('categorie', 'Catégorie'),
+  produit: texte('produit', 'Produit'),
+  demandeur: texte('demandeur', 'Demandeur'),
+  groupe: texte('groupe', 'Groupe'),
+};
+const COL_J = { // bugs Jira (J-ouvert)
+  cle: { t: 'Clé', cl: 'jr', v: b => `<a href="${JIRA}/browse/${encodeURIComponent(b.cle)}" target="_blank" rel="noopener">${esc(b.cle)}</a>` },
+  statut: { t: 'Statut', v: b => { const k = JC[b.etat] || 'jg'; return `<span class="js" style="color:var(--${k}-fg);background:var(--${k}-bg)"${b.statut.length > MAX_STATUT_JIRA ? ` title="${esc(b.statut)}"` : ''}>${esc(court(b.statut, MAX_STATUT_JIRA))}</span>`; } },
+  resume: { t: 'Résumé', cl: 'sj', v: b => `<div title="${esc([b.resume, b.client && 'Client : ' + b.client, b.produit && 'Produit : ' + b.produit, b.priorite && 'Priorité : ' + b.priorite].filter(Boolean).join('\n'))}">${esc(b.resume)}</div>` },
+  assigne: { t: 'Assigné', c: 'hs', cl: 'cl court', v: b => esc(b.assigne || 'Non assigné'), tip: b => b.assigne || '' },
+  affectee: { t: 'V. affectée', c: 'hs', v: b => esc(court(b.affectee, MAX_VERSION_JIRA) || '–'), tip: b => b.affectee },
+  version: { t: 'V. corrigée', c: 'hs', v: b => esc(court(b.version, MAX_VERSION_JIRA) || '–'), tip: b => b.version },
+  maj: { t: 'MAJ', c: 'n', v: b => dj(b.maj) },
+  cree: { t: 'Créé', c: 'n', v: b => dj(b.cree) },
+  priorite: texte('priorite', 'Priorité'),
+  client: texte('client', 'Client'),
+  produit: texte('produit', 'Produit'),
+};
+// Colonnes d'un module : celles affichées par défaut, puis celles qu'on peut ajouter avec le bouton filtre ;
+// propre : réglages propres au module, par colonne (texte = autre en-tête, ex. « État » ; objet = autres réglages)
+const colonnesDe = (lib, defaut, autres, propre = {}) =>
+  [...defaut.map(k => ({ k, def: true })), ...autres.map(k => ({ k, def: false }))]
+    .map(({ k, def }) => ({ ...lib[k], k, def, ...(typeof propre[k] === 'string' ? { t: propre[k] } : propre[k] || {}) }));
+
+// ---------- Modules ----------
+// Chaque module a un identifiant, un titre affiché et un nom court « entre nous » (Z- = Zendesk, J- = Jira),
+// utilisé seulement dans le code et nos échanges, jamais affiché (liste tenue dans CLAUDE.md).
+// cols : colonnes possibles (voir colonnesDe) ; recherche : champs lus par les barres de recherche.
+// colonne : 1 = gauche (Z), 2 = milieu (J-ouvert), 3 = droite (Z-TCP) ; dans une colonne, les modules s'empilent
+// dans l'ordre de la liste. Une colonne sans module ne prend pas de place.
+// filtres : compteurs de la ligne du haut qui filtrent ce module.
+const RECH_Z = ['id', 'sujet', 'organisation', 'categorie', 'produit', 'demandeur', 'groupe', 'motif_pause', 'lib'];
+const MODULES = [
+  // Z-ouvert
+  // lignes : nombre de lignes visibles sans défiler (choix du 30/11) ; au-delà, le module défile
+  { id: 'tickets-zendesk', nom: 'Tickets Zendesk', colonne: 1, lignes: 15, couleur: 'var(--zd)', tri: ['age', -1], draw: drawTicketsZendesk,
+    filtres: ['en_cours', 'attente_client'], recherche: RECH_Z,
+    cols: colonnesDe(COL_Z, ['id', 'statut', 'sujet', 'organisation', 'age', 'temps'], ['categorie', 'produit', 'demandeur', 'groupe', 'sansmaj', 'motif'], { statut: 'État' }) },
+  // Z-pause
+  { id: 'tickets-pause', nom: 'Tickets en pause', colonne: 1, couleur: 'var(--rd)', tri: ['age', -1], draw: drawTicketsPause,
+    filtres: ['pause_rd', 'pause_autre'], recherche: RECH_Z,
+    cols: colonnesDe(COL_Z, ['id', 'statut', 'sujet', 'organisation', 'age'], ['motif', 'temps', 'categorie', 'produit', 'demandeur', 'groupe', 'sansmaj']) },
+  // Z-TCP : tickets non pris en charge (sans agent, New ou Open, groupes N1/N2/CE) d'un groupe client grp_c
+  { id: 'tcp-client', nom: 'TCP', colonne: 3, couleur: 'var(--zd)', tri: ['age', -1], draw: drawTcp,
+    filtres: [], entete: enteteTcp, recherche: [...RECH_Z, 'grp'],
+    cols: colonnesDe(COL_Z, ['id', 'statut', 'sujet', 'organisation', 'grp', 'age'], ['categorie', 'produit', 'demandeur', 'sansmaj'], { organisation: { t: 'Site', cl: 'cl court' } }) },
+  // Z-Prio : tickets challenge (tag ticket_challenge) sans agent, New ou Open, groupes N1/N2/CE ; sous TCP.
+  // Bouton « Nouveaux < 24 h » : seulement ceux mis en prioritaire depuis moins de 24 h (date lue dans l'historique)
+  { id: 'prio', nom: 'Prio', colonne: 3, couleur: 'var(--zd)', tri: ['prio', 1], draw: drawPrio,
+    filtres: [], entete: entetePrio, recherche: [...RECH_Z, 'grp'],
+    cols: colonnesDe(COL_Z, ['id', 'statut', 'sujet', 'organisation', 'grp', 'prio', 'age'], ['categorie', 'produit', 'demandeur', 'sansmaj'], {
+      organisation: { cl: 'cl court' },
+      sujet: { v: x => `<div>${esc(x.sujet)}</div>` }, // pas de marque « Prio » : tous les tickets de ce module le sont
+      prio: { t: 'Depuis' } }) },
+  // J-ouvert
+  { id: 'bugs-jira', nom: 'Bugs Jira', precision: 'rapporteur', colonne: 2, couleur: 'var(--jira)', tri: ['maj', 1], draw: drawBugsJira,
+    filtres: [], recherche: ['cle', 'resume', 'statut', 'client', 'produit', 'version', 'affectee', 'assigne', 'priorite'],
+    cols: colonnesDe(COL_J, ['cle', 'statut', 'resume', 'assigne', 'affectee', 'version', 'maj'], ['priorite', 'client', 'produit', 'cree']) },
+];
+// Filtre d'un compteur appliqué à un module seulement s'il le concerne
+const filtreDe = m => m.filtres.includes(flt) ? flt : '';
+const so = Object.fromEntries(MODULES.map(m => [m.id, m.tri]));
+// Recherche propre à chaque module (barre de l'en-tête du module), en plus de la recherche générale du bandeau
+const rech = {};
+const zone = id => { const s = $('m-' + id); return { info: s.querySelector('.ph small'), corps: s.querySelector('tbody'), table: s.querySelector('table') }; };
+
+// Colonnes affichées d'un module : choix gardé dans le navigateur, sinon celles par défaut
+function visibles(m){
+  let ks = null; try { ks = JSON.parse(store.get('colonnes:' + m.id) || 'null'); } catch(e){}
+  const v = Array.isArray(ks) ? m.cols.filter(c => ks.includes(c.k)).sort((a, b) => ks.indexOf(a.k) - ks.indexOf(b.k)) : [];
+  return v.length ? v : m.cols.filter(c => c.def);
+}
+const ligneVide = (m, texte, err) => `<tr><td colspan="${visibles(m).length}" class="empty${err ? ' err' : ''}">${esc(texte)}</td></tr>`;
+// Cellule d'une colonne pour une ligne (ticket ou bug)
+const cellule = (c, x) => { const cls = [c.cl, c.c].filter(Boolean).join(' '), tip = c.tip ? c.tip(x) : '';
+  return `<td${cls ? ` class="${cls}"` : ''}${tip ? ` title="${esc(tip)}"` : ''}>${c.v(x)}</td>`; };
+const ligne = (m, x, attr = '') => `<tr${attr}>${visibles(m).map(c => cellule(c, x)).join('')}</tr>`;
+// Tri du module : [champ, sens] (le champ de tri d'une colonne peut différer de sa clé)
+const triDe = m => { const [k, d] = so[m.id], c = m.cols.find(x => x.k === k); return [(c && c.s) || k, d]; };
+
+// Largeurs de colonnes réglées à la main (poignées), gardées dans le navigateur : { clé: pixels }
+function largeurs(m){ try { return JSON.parse(store.get('largeurs:' + m.id) || 'null') || {}; } catch(e){ return {}; } }
+// Applique les largeurs réglées si elles couvrent toutes les colonnes affichées ; sinon largeurs automatiques
+function appliquerLargeurs(m, L = largeurs(m)){
+  const table = zone(m.id).table, vis = visibles(m), ok = vis.every(c => L[c.k] > 0);
+  let cg = table.querySelector('colgroup');
+  if (!ok){ table.classList.remove('fixe'); table.style.width = ''; if (cg) cg.remove(); return; }
+  if (!cg){ cg = document.createElement('colgroup'); table.prepend(cg); }
+  cg.innerHTML = vis.map(c => `<col style="width:${L[c.k]}px">`).join('');
+  table.style.width = vis.reduce((s, c) => s + L[c.k], 0) + 'px';
+  table.classList.add('fixe');
+}
+// En-têtes du tableau : colonnes affichées, avec une poignée entre chaque colonne
+function enTetes(m){
+  const vis = visibles(m);
+  zone(m.id).table.tHead.innerHTML = `<tr>${vis.map((c, i) =>
+    `<th data-k="${c.k}"${c.c ? ` class="${c.c}"` : ''}>${esc(c.t)}${i < vis.length - 1 ? '<span class="poignee" title="Glisser pour changer la largeur · double-clic : largeurs automatiques"></span>' : ''}</th>`).join('')}</tr>`;
+  appliquerLargeurs(m);
+}
+// Menu du bouton filtre : colonnes à afficher
+function menuColonnes(m){
+  const vis = visibles(m).map(c => c.k);
+  return m.cols.map(c => `<label><input type="checkbox" value="${c.k}"${vis.includes(c.k) ? ' checked' : ''}> ${esc(c.t)}</label>`).join('') +
+    `<button type="button" class="m-raz">Colonnes et largeurs par défaut</button>`;
+}
+const ENTONNOIR = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 2.5h13l-5 6v4.5l-3 1.5v-6z" fill="currentColor"/></svg>';
+const panneau = m =>
+  `<section class="p" id="m-${m.id}" data-module="${m.id}"${m.lignes ? ` data-lignes="${m.lignes}"` : ''}>` +
+  `<div class="ph"><h2><i style="background:${m.couleur}"></i>${esc(m.nom)}${m.precision ? ` <span>(${esc(m.precision)})</span>` : ''}</h2>` +
+  `<div class="ctl">${m.entete ? m.entete() : ''}` +
+  `<input class="m-rech" type="search" data-m="${m.id}" placeholder="Rechercher…" aria-label="Rechercher dans ce module">` +
+  `<button type="button" class="m-col" data-m="${m.id}" title="Colonnes à afficher" aria-label="Colonnes à afficher" aria-expanded="false">${ENTONNOIR}</button>` +
+  `<div class="menu-col" hidden></div></div><small></small></div>` +
+  `<div class="scroll"><table><thead></thead><tbody></tbody></table></div></section>`;
+// Colonnes de la page : seulement celles qui ont au moins un module ; largeur relative de chacune
+const LARGEURS_COLONNES = { 1: 1.1, 2: 1.15, 3: 0.85 };
+const colonnes = [...new Set(MODULES.map(m => m.colonne))].sort((x, y) => x - y);
+$('modules').style.setProperty('--colonnes', colonnes.map(c => `minmax(0,${LARGEURS_COLONNES[c] || 1}fr)`).join(' '));
+// Entre deux modules empilés : une poignée horizontale (data-haut = module du dessus)
+$('modules').innerHTML = colonnes.map(c => `<div class="col">${MODULES.filter(m => m.colonne === c).map((m, i, l) => panneau(m) +
+  (i < l.length - 1 ? `<div class="sep-h" data-haut="${m.id}" title="Glisser pour partager la hauteur entre les deux modules · double-clic : partage automatique"></div>` : '')
+).join('')}</div>`).join('');
+for (const m of MODULES) enTetes(m);
+
+// Hauteur réglée à la main pour le module au-dessus d'une poignée horizontale (gardée dans le navigateur : hauteur:<id>).
+// Le module du dessous prend le reste. Garde-fou : chaque module garde au moins HAUTEUR_MIN.
+const HAUTEUR_MIN = 150; // px : en-tête et environ 4 lignes (même valeur que le min-height des modules empilés)
+const hauteurDe = id => Number(store.get('hauteur:' + id)) || 0;
+const ECART = 8; // px entre deux modules (gap de .col)
+function dispoPaire(sep){
+  const col = sep.parentElement, haut = sep.previousElementSibling, bas = sep.nextElementSibling;
+  const panneaux = [...col.children].filter(x => x.classList.contains('p'));
+  const autres = panneaux.filter(x => x !== haut && x !== bas).reduce((s, x) => s + x.offsetHeight, 0);
+  return col.clientHeight - autres - ECART * (panneaux.length - 1);
+}
+function appliquerHauteurs(){
+  document.querySelectorAll('.sep-h').forEach(sep => {
+    const haut = sep.previousElementSibling, bas = sep.nextElementSibling, h = hauteurDe(sep.dataset.haut);
+    if (!h){ haut.style.flex = ''; haut.style.maxHeight = ''; haut.dataset.hauteurReglee = ''; bas.style.flex = ''; bas.style.maxHeight = ''; return; }
+    // Place des deux modules = hauteur de la colonne moins les autres modules et les écarts ; la hauteur réglée
+    // est ramenée dans les limites si la fenêtre a rétréci depuis
+    const dispo = dispoPaire(sep);
+    const hh = Math.max(HAUTEUR_MIN, Math.min(h, dispo - HAUTEUR_MIN));
+    // maxHeight 'none' : sinon un module court ne peut pas dépasser la hauteur de son contenu
+    haut.style.flex = `0 0 ${hh}px`; haut.style.maxHeight = 'none'; haut.dataset.hauteurReglee = '1';
+    haut.querySelector('.scroll').style.maxHeight = '';
+    bas.style.flex = '1 1 0'; bas.style.maxHeight = 'none';
+  });
+}
+
+function show(id){ for (const s of ['auth', 'loading', 'app']) $(s).hidden = s !== id; }
+
+// Appel d'une fonction Edge ; renvoie le message « erreur » de la fonction quand il y en a un
+async function call(fn, body){
+  const { data, error } = await db.functions.invoke(fn, { body });
+  if (error){
+    // Message de la fonction (« erreur »), sinon code HTTP et texte brut renvoyés par Supabase
+    let msg = error.message;
+    const rep = error.context;
+    if (rep && typeof rep.text === 'function'){
+      let txt = '';
+      try { txt = await rep.text(); } catch(e){}
+      let j = null; try { j = JSON.parse(txt); } catch(e){}
+      msg = (j && j.erreur) ? j.erreur
+        : 'HTTP ' + rep.status + (j && (j.message || j.msg || j.code) ? ' : ' + [j.code, j.message || j.msg].filter(Boolean).join(' – ') : txt ? ' : ' + txt.slice(0, 200) : '');
+    }
+    console.error(fn, body, msg);
+    throw new Error(msg);
+  }
+  if (data && data.erreur) throw new Error(data.erreur);
+  return data;
+}
+
+// ---------- Agents : membres des groupes N1, N2 et CE, dédoublonnés ----------
+async function loadAgents(){
+  const res = await Promise.allSettled(GROUPES.map(([id]) => call('zendesk-verif', { groupe: id })));
+  const map = new Map(), echecs = [];
+  res.forEach((r, i) => {
+    if (r.status !== 'fulfilled'){ echecs.push(GROUPES[i][1] + ' : ' + r.reason.message); return; }
+    for (const m of (r.value.membres || [])){
+      if (m.actif === false) continue;
+      const k = String(m.zendesk_id);
+      if (!map.has(k)) map.set(k, { nom: m.nom, email: m.email || '', zendesk_id: k, groupes: [] });
+      map.get(k).groupes.push(GROUPES[i][1]);
+    }
+  });
+  agents = [...map.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  agErr = echecs.length ? 'Agents non chargés (' + echecs.join(' ; ') + ')' : '';
+  const saved = store.get('agent'), mail = (me.email || '').toLowerCase();
+  const pick = agents.find(a => a.zendesk_id === saved) || agents.find(a => a.email.toLowerCase() === mail);
+  cur = pick ? pick.zendesk_id : '';
+  $('agent').innerHTML = (cur ? '' : '<option value="">Choisir un agent…</option>') +
+    agents.map(a => `<option value="${esc(a.zendesk_id)}">${esc(a.nom)} · ${esc(a.groupes.join(', '))}</option>`).join('');
+  $('agent').value = cur;
+}
+
+// ---------- Données de l'agent : Zendesk et Jira en parallèle ----------
+async function loadAgent(){
+  const a = agents.find(x => x.zendesk_id === cur);
+  const n = ++seq;
+  zd = jr = null; zdErr = jrErr = '';
+  zdLoad = jrLoad = !!a;
+  draw();
+  if (!a) return;
+  // Date du jour de l'agent (AAAA-MM-JJ, heure locale) pour compter les tickets résolus aujourd'hui
+  const pz = call('zendesk-tableau', { action: 'agent', zendesk_id: a.zendesk_id, aujourdhui: new Date().toLocaleDateString('en-CA') })
+    .then(d => { zd = d; }, e => { zdErr = e.message; })
+    .finally(() => { if (n === seq){ zdLoad = false; draw(); } });
+  const pj = call('jira', { email: a.email, nom: a.nom })
+    .then(d => { jr = d; }, e => { jrErr = e.message; })
+    .finally(() => { if (n === seq){ jrLoad = false; draw(); } });
+  await Promise.all([pz, pj]);
+  if (n === seq){ majA = new Date(); draw(); }
+}
+
+// ---------- Affichage ----------
+// Motif de pause raccourci pour la colonne : « Awaiting the Development Department » → « Development Department »
+const motifCourt = s => String(s || '').replace(/^awaiting\s+(the\s+)?/i, '').replace(/^./, c => c.toUpperCase());
+// Ticket Zendesk préparé pour l'affichage (champs calculés utilisés par les colonnes et le tri)
+const prepZ = t => ({
+  ...t, id: Number(t.id), age: t.age_jours ?? jours(t.cree_le), sansmaj: jours(t.maj_le), temps: t.temps_passe_sec || 0,
+  lib: t.statut_perso || (ET[t.etat] || [t.statut])[0], // libellé de l'étiquette : statut Zendesk réel
+  // État pour les compteurs et leurs filtres : en attente mais autre que Pending (AI Agent, Auto close) → « attente_autre »,
+  // qui n'est pas compté dans « Attente client »
+  etatA: t.etat === 'attente_client' && t.statut_perso_id != null && t.statut_perso && String(t.statut_perso_id) !== STATUT_PENDING ? 'attente_autre' : t.etat,
+  tipEtat: [t.statut_perso && 'Statut Zendesk : ' + t.statut_perso, t.motif_pause && 'Motif : ' + t.motif_pause].filter(Boolean).join('\n'),
+  motif: motifCourt(t.motif_pause),
+  grp: /N1/.test(t.groupe || '') ? 'N1' : /N2/.test(t.groupe || '') ? 'N2' : /^CE\b/.test(t.groupe || '') ? 'CE' : (t.groupe || ''),
+  // Heures depuis la mise en prioritaire (module Z-Prio) ; null si inconnue
+  prioh: t.prio_depuis ? Math.max(0, (Date.now() - Date.parse(t.prio_depuis)) / 36e5) : null,
+});
+const ticketsZd = () => (zd && zd.tickets || []).map(prepZ);
+const bugsJira = () => (jr && jr.bugs || []).map(b => ({ ...b, version: b.version_corrective || '', affectee: b.version_affectee || '',
+  maj: jours(b.maj_le), cree: jours(b.cree_le) }));
+// Texte limité à n caractères (… compris), pour tenir dans une colonne étroite ; le texte complet va dans l'infobulle
+const court = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+// J-ouvert : longueurs maximales (choix du 30/11)
+const MAX_STATUT_JIRA = 17, MAX_VERSION_JIRA = 15;
+// Une ligne passe si elle contient le texte de la recherche générale ET celui de la recherche du module
+const match = (o, m) => { const s = m.recherche.map(k => o[k]).join(' ').toLowerCase(), r = rech[m.id] || '';
+  return (!q || s.includes(q)) && (!r || s.includes(r)); };
+// Compte affiché dans l'en-tête d'un module, avec la recherche du module s'il y en a une
+const compte = (m, n, total) => n + ' / ' + total + (rech[m.id] ? ' · « ' + rech[m.id] + ' »' : '');
+const sortBy = (rows, [k, dir]) => rows.slice().sort((a, b) => {
+  const x = a[k], y = b[k];
+  if ((x == null || x === '') !== (y == null || y === '')) return x == null || x === '' ? 1 : -1; // valeurs inconnues à la fin
+  return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'fr', { numeric: true })) * dir;
+});
+
+function draw(){
+  cacherBulle(); // les lignes vont être redessinées
+  const a = agents.find(x => x.zendesk_id === cur);
+  const T = ticketsZd(), B = bugsJira();
+
+  // Bandeau : état des connexions
+  const pt = (load, err, ok) => load ? '<b>●</b>' : err ? '<b class="ko">●</b>' : ok ? '<b class="ok">●</b>' : '<b>●</b>';
+  $('sync').innerHTML = `Zendesk ${pt(zdLoad, zdErr, zd)} Jira ${pt(jrLoad, jrErr, jr)}` +
+    (zdLoad || jrLoad ? ' · chargement…' : majA ? ' · à jour ' + majA.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
+
+  // Ligne d'instruments
+  if (!a){
+    $('inst').innerHTML = `<div class="hint">${agErr ? esc(agErr) : 'Choisissez un agent dans le menu en haut.'}</div>`;
+  } else {
+    const c = zd ? zd.compteurs : null, v = x => zdLoad ? '…' : c ? x : '–';
+    const jo = jr ? B.filter(afficheDansBugs).length : null; // mêmes bugs que le module J-ouvert
+    // Compteurs cliquables : En cours / Attente client filtrent Z-ouvert, Pause R&D / Pause autre filtrent Z-pause
+    // Nombres par état comptés dans la page à partir des tickets (Attente client = statut Pending seulement)
+    const cnt = {}; for (const k of Object.keys(ET)) cnt[k] = T.filter(t => t.etatA === k).length;
+    const K = [['', c && c.total, 'tickets ouverts', 'var(--ink)'],
+      ...Object.keys(ET).map(k => [k, c && cnt[k], ET[k][0], ET[k][1]])];
+    $('inst').innerHTML =
+      `<div class="who"><b>${esc(zd && zd.agent ? zd.agent.nom : a.nom)}</b><span>${esc(a.groupes.join(', '))}${a.email ? ' · ' + esc(a.email) : ''}</span></div>` +
+      K.map(k => `<div class="k" role="button" tabindex="0" data-f="${k[0]}" aria-pressed="${k[0] === flt}" style="--c:${k[3]}"><b>${v(k[1] ?? 0)}</b><span>${k[2]}</span></div>`).join('') +
+      `<div class="k ro" style="--c:var(--ok)" title="Tickets résolus aujourd'hui ; entre parenthèses : tickets actuellement au statut Auto close">` +
+        `<b>${v(c && c.resolus_aujourdhui != null ? c.resolus_aujourdhui : '–')}${c && !zdLoad ? ` <small>(${T.filter(t => String(t.statut_perso_id) === STATUT_AUTO_CLOSE).length})</small>` : ''}</b>` +
+        `<span>résolus aujourd'hui (auto close)</span></div>` +
+      `<div class="k ro"><b>${v(c && c.resolus_periode != null ? c.resolus_periode : '–')}</b><span>résolus ${c ? c.periode_jours : 30} j</span></div>` +
+      `<div class="k ro" style="--c:var(--jira)"><b>${jrLoad ? '…' : jo ?? '–'}</b><span>bugs Jira ouverts</span></div>` +
+      (c && c.total ? `<div class="load"><span>Répartition de la charge</span><div class="bar">${Object.keys(ET).filter(k => cnt[k]).map(k => `<div style="flex:${cnt[k]};background:${ET[k][1]}" title="${ET[k][0]} : ${cnt[k]}"></div>`).join('')}</div></div>` : '');
+  }
+
+  // Modules
+  appliquerHauteurs();
+  for (const m of MODULES){
+    m.draw(m, a, zone(m.id));
+    if (m.lignes) limiterLignes(m);
+    zone(m.id).table.querySelectorAll('th').forEach(th => {
+      if (th.dataset.k === so[m.id][0]) th.dataset.s = so[m.id][1] > 0 ? '▲' : '▼'; else delete th.dataset.s;
+    });
+  }
+
+  // Pied de page : avertissements renvoyés par Zendesk, zones à venir
+  const warn = [...(zd && zd.avertissements || []), ...(tcp && tcp.avertissements || []).map(w => 'TCP : ' + w)];
+  if (agErr && a) warn.push(agErr);
+  $('foot').innerHTML = warn.map(w => `<span class="w">⚠ ${esc(w)}</span>`).join('') +
+    '<span>Clients principaux <span class="later">à définir</span></span>' +
+    '<span>Clic sur un compteur : filtre les tickets · clic sur un en-tête : tri</span>' +
+    (me ? `<span style="margin-left:auto">Connecté : ${esc(me.email)}</span>` : '');
+}
+
+// Hauteur d'un module limitée à m.lignes lignes : mesurée sur la vraie hauteur d'une ligne (étiquettes comprises)
+function limiterLignes(m){
+  const s = $('m-' + m.id), sc = s.querySelector('.scroll'), tr = s.querySelector('tbody tr[data-t]');
+  if (s.dataset.hauteurReglee === '1'){ sc.style.maxHeight = ''; return; } // hauteur réglée à la main : elle prime
+  sc.style.maxHeight = tr ?(s.querySelector('thead').offsetHeight + tr.offsetHeight * m.lignes + 1) + 'px' : '';
+}
+
+// Module Z-ouvert (titre « Tickets Zendesk ») : tickets non résolus de l'agent choisi, hors pause
+function drawTicketsZendesk(m, a, z){
+  const T = ticketsZd().filter(afficheDansTickets), f = filtreDe(m);
+  z.info.textContent = '';
+  if (!a){ z.corps.innerHTML = ''; return; }
+  if (zdLoad){ z.corps.innerHTML = ligneVide(m, 'Chargement des tickets Zendesk…'); return; }
+  if (zdErr){ z.corps.innerHTML = ligneVide(m, 'Zendesk : ' + zdErr, true); return; }
+  const rows = sortBy(T.filter(t => (!f || t.etatA === f) && match(t, m)), triDe(m));
+  z.info.textContent = compte(m, rows.length, T.length) + (f ? ' · filtre : ' + ET[f][0] : '');
+  z.corps.innerHTML = rows.map(t => ligne(m, t, ` data-t="${t.id}"`)).join('') ||
+    ligneVide(m, T.length ? 'Aucun ticket pour ce filtre.' : 'Aucun ticket non résolu.');
+}
+
+// Module Z-pause (titre « Tickets en pause ») : tickets de l'agent choisi qui ne sont pas dans Z-ouvert (On-hold, On-hold R&D)
+// (colonne Motif retirée le 30/11 ; le motif reste dans la bulle au survol)
+function drawTicketsPause(m, a, z){
+  const T = ticketsZd().filter(t => !afficheDansTickets(t)), f = filtreDe(m);
+  z.info.textContent = '';
+  if (!a){ z.corps.innerHTML = ''; return; }
+  if (zdLoad){ z.corps.innerHTML = ligneVide(m, 'Chargement des tickets en pause…'); return; }
+  if (zdErr){ z.corps.innerHTML = ligneVide(m, 'Zendesk : ' + zdErr, true); return; }
+  const rows = sortBy(T.filter(t => (!f || t.etatA === f) && match(t, m)), triDe(m));
+  z.info.textContent = compte(m, rows.length, T.length) + (f ? ' · filtre : ' + ET[f][0] : '');
+  z.corps.innerHTML = rows.map(t => ligne(m, t, ` data-t="${t.id}"`)).join('') ||
+    ligneVide(m, T.length ? 'Aucun ticket pour ce filtre.' : 'Aucun ticket en pause.');
+}
+
+// Module Z-TCP (titre « Non pris en charge ») : tickets sans agent (New, Open ; N1, N2, CE) d'un groupe client grp_c.
+// Ne dépend pas de l'agent choisi.
+const ticketsTcp = () => (tcp && tcp.tickets || []).map(prepZ);
+const normCodeTcp = s => { const v = String(s || '').trim().toLowerCase().replace(/\s+/g, ''); return /^(grp_)?c?\d+$/.test(v) ? 'grp_c' + v.replace(/\D/g, '') : ''; };
+function optionsTcp(){
+  const connus = CLIENTS_TCP.some(([c]) => c === tcpCode);
+  return `<option value="">Choisir un client…</option>` +
+    CLIENTS_TCP.map(([c, n]) => `<option value="${esc(c)}"${c === tcpCode ? ' selected' : ''}>${esc(n)}</option>`).join('') +
+    (tcpCode && !connus ? `<option value="${esc(tcpCode)}" selected>${esc((tcp && tcp.groupe === tcpCode && tcp.nom_client) || tcpCode)} (saisi)</option>` : '');
+}
+function enteteTcp(){
+  return `<select class="tcp-sel" aria-label="Client (groupe grp_c)">${optionsTcp()}</select>` +
+    `<input class="tcp-code" type="text" placeholder="grp_c…" aria-label="Saisir un code grp_c puis Entrée" title="Saisir un code grp_c (ou seulement ses chiffres), puis Entrée">`;
+}
+async function loadTcp(){
+  const n = ++tcpSeq;
+  tcp = null; tcpErr = ''; tcpLoad = !!tcpCode;
+  draw();
+  if (!tcpCode) return;
+  try {
+    const d = await call('zendesk-tableau', { action: 'client', groupe: tcpCode });
+    if (n === tcpSeq){ tcp = d; const sel = document.querySelector('.tcp-sel'); if (sel) sel.innerHTML = optionsTcp(); } // nom du client saisi
+  }
+  catch (e){ if (n === tcpSeq) tcpErr = e.message; }
+  if (n === tcpSeq){ tcpLoad = false; draw(); }
+}
+function choisirTcp(code){
+  tcpCode = code; store.set('tcp', code);
+  const sel = document.querySelector('.tcp-sel'); if (sel) sel.innerHTML = optionsTcp();
+  loadTcp();
+}
+function drawTcp(m, a, z){
+  const T = ticketsTcp();
+  z.info.textContent = ''; z.info.title = '';
+  if (!tcpCode){ z.corps.innerHTML = ligneVide(m, 'Choisissez un client dans la liste, ou saisissez un code grp_c.'); return; }
+  if (tcpErr){ z.corps.innerHTML = ligneVide(m, 'Zendesk : ' + tcpErr, true); return; }
+  if (tcpLoad || !tcp){ z.corps.innerHTML = ligneVide(m, 'Chargement des tickets non pris en charge…'); return; }
+  const rows = sortBy(T.filter(t => match(t, m)), triDe(m));
+  z.info.textContent = (tcp.nom_client ? tcp.nom_client + ' · ' : '') + compte(m, rows.length, T.length);
+  z.info.title = tcp.groupe + ' · ' + (tcp.organisations || []).length + ' organisation(s) : ' + (tcp.organisations || []).map(o => o.nom).join(', ') +
+    (tcp.sources ? '\nTrouvés par le tag : ' + tcp.sources.par_tag + ' · par les organisations : ' + tcp.sources.par_organisation : '');
+  z.corps.innerHTML = rows.map(t => ligne(m, t, ` data-t="${t.id}"`)).join('') ||
+    ligneVide(m, T.length ? 'Aucun ticket pour ce filtre.' : 'Aucun ticket non pris en charge pour ce client.');
+}
+
+// Module Z-Prio (titre « Prio ») : tickets challenge sans agent (New, Open ; N1, N2, CE). Ne dépend pas de l'agent choisi.
+const ticketsPrio = () => (prio && prio.tickets || []).map(prepZ);
+const PRIO_NOUVEAU_H = 24; // heures : « nouveaux » = mis en prioritaire depuis moins de 24 h
+function entetePrio(){
+  return `<button type="button" class="m-btn prio-24" aria-pressed="${prioNouveaux}" title="Afficher seulement les tickets mis en prioritaire depuis moins de 24 h">Nouveaux &lt; 24 h</button>`;
+}
+async function loadPrio(){
+  const n = ++prioSeq;
+  prioErr = ''; prioLoad = true;
+  draw();
+  try { const d = await call('zendesk-tableau', { action: 'prio' }); if (n === prioSeq) prio = d; }
+  catch (e){ if (n === prioSeq) prioErr = e.message; }
+  if (n === prioSeq){ prioLoad = false; draw(); }
+}
+function drawPrio(m, a, z){
+  const tous = ticketsPrio(), nouveaux = tous.filter(t => t.prioh != null && t.prioh < PRIO_NOUVEAU_H);
+  const T = prioNouveaux ? nouveaux : tous;
+  const b = $('m-prio').querySelector('.prio-24');
+  b.setAttribute('aria-pressed', String(prioNouveaux));
+  b.textContent = 'Nouveaux < 24 h' + (prio ? ' (' + nouveaux.length + ')' : '');
+  z.info.textContent = '';
+  if (prioErr){ z.corps.innerHTML = ligneVide(m, 'Zendesk : ' + prioErr, true); return; }
+  if (!prio){ z.corps.innerHTML = ligneVide(m, 'Chargement des tickets prioritaires…'); return; }
+  const rows = sortBy(T.filter(t => match(t, m)), triDe(m));
+  z.info.textContent = compte(m, rows.length, T.length) + (prioNouveaux ? ' · nouveaux seulement' : '');
+  const sd = prio.sources_dates; // d'où viennent les dates de mise en prioritaire (vérification)
+  z.info.title = sd ? 'Dates de mise en prioritaire : ' + sd.table + ' depuis la table Supabase, ' + sd.historique +
+    ' lues dans l\'historique Zendesk, ' + sd.memoire + ' en mémoire' : '';
+  z.corps.innerHTML = rows.map(t => ligne(m, t, ` data-t="${t.id}"`)).join('') ||
+    ligneVide(m, T.length ? 'Aucun ticket pour ce filtre.' : prioNouveaux ? 'Aucun ticket mis en prioritaire depuis moins de 24 h.' : 'Aucun ticket prioritaire sans agent.');
+}
+
+// Module J-ouvert (titre « Bugs Jira ») : bugs dont l'agent choisi est le rapporteur
+function drawBugsJira(m, a, z){
+  const tous = bugsJira(), B = tous.filter(afficheDansBugs);
+  // Statuts écartés, pour vérifier les noms (infobulle de l'en-tête)
+  const masques = {}; tous.filter(b => !afficheDansBugs(b)).forEach(b => { masques[b.statut] = (masques[b.statut] || 0) + 1; });
+  z.info.textContent = ''; z.info.title = '';
+  if (!a){ z.corps.innerHTML = ''; return; }
+  if (jrLoad){ z.corps.innerHTML = ligneVide(m, 'Chargement des bugs Jira…'); return; }
+  if (jrErr){ z.corps.innerHTML = ligneVide(m, 'Jira : ' + jrErr, true); return; }
+  if (jr && jr.personne && !jr.personne.trouve){ z.corps.innerHTML = ligneVide(m, 'Jira : ' + (jr.personne.raison || 'personne introuvable') + '.'); return; }
+  const rows = sortBy(B.filter(b => match(b, m)), triDe(m));
+  const nbMasques = tous.length - B.length;
+  z.info.textContent = compte(m, rows.length, B.length) + (nbMasques ? ' · ' + nbMasques + ' autres statuts masqués' : '') +
+    (jr && jr.limite_atteinte ? ' · limite de 300 bugs atteinte' : '');
+  z.info.title = nbMasques ? 'Statuts masqués : ' + Object.entries(masques).map(([s, n]) => s + ' (' + n + ')').join(', ') : '';
+  z.corps.innerHTML = rows.map(b => ligne(m, b)).join('') || ligneVide(m, B.length ? 'Aucun bug pour ce filtre.' : tous.length ? 'Aucun bug dans les statuts affichés.' : 'Aucun bug dont cette personne est rapporteur.');
+}
+
+// ---------- Bulle d'aperçu au survol d'un ticket (modules Z-ouvert et Z-pause), comme dans Zendesk ----------
+const DELAI_BULLE = 400; // ms avant d'afficher, pour éviter le clignotement en passant la souris
+let bulleTimer = null, bulleLigne = null;
+function contenuBulle(t){
+  // Détails retenus (30/11) : sans statut, produit, groupe ni temps passé
+  const det = [['Client', t.organisation], ['Demandeur', t.demandeur], ['Motif', t.motif_pause], ['Catégorie', t.categorie],
+    ['Créé', t.age != null ? 'il y a ' + t.age + ' j' : ''], ['Mis à jour', t.sansmaj != null ? 'il y a ' + t.sansmaj + ' j' : ''],
+    ['Prioritaire', t.prio_depuis ? 'depuis le ' + new Date(t.prio_depuis).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '']].filter(d => d[1]);
+  return `<b>#${t.id} · ${esc(t.sujet)}</b>` +
+    (t.apercu ? `<p>${esc(t.apercu)}</p>` : `<p class="vide">${'apercu' in t ? 'Pas de description.' : 'Aperçu indisponible (fonction à redéployer).'}</p>`) +
+    `<dl>${det.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+}
+function cacherBulle(){ clearTimeout(bulleTimer); bulleLigne = null; $('pop').hidden = true; }
+function montrerBulle(tr){
+  const t = [...ticketsZd(), ...ticketsTcp(), ...ticketsPrio()].find(x => String(x.id) === tr.dataset.t);
+  if (!t) return;
+  const pop = $('pop');
+  pop.innerHTML = contenuBulle(t); pop.hidden = false;
+  const r = tr.getBoundingClientRect(), sj = tr.querySelector('.sj') || tr, x0 = sj.getBoundingClientRect().left;
+  const w = pop.offsetWidth, h = pop.offsetHeight, W = innerWidth, H = innerHeight;
+  pop.style.left = Math.max(8, Math.min(x0, W - w - 8)) + 'px';
+  pop.style.top = (r.bottom + 4 + h <= H - 8 ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px';
+}
+$('modules').addEventListener('mouseover', e => {
+  const tr = e.target.closest('tr[data-t]');
+  if (tr === bulleLigne) return;
+  cacherBulle();
+  if (!tr) return;
+  bulleLigne = tr;
+  bulleTimer = setTimeout(() => montrerBulle(tr), DELAI_BULLE);
+});
+$('modules').addEventListener('mouseleave', cacherBulle);
+$('modules').addEventListener('scroll', cacherBulle, true);
+
+// ---------- Événements ----------
+$('short').innerHTML = RACCOURCIS.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
+$('agent').addEventListener('change', e => {
+  cur = e.target.value; flt = ''; store.set('agent', cur);
+  const vide = $('agent').querySelector('option[value=""]'); if (vide && cur) vide.remove();
+  loadAgent();
+});
+$('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
+$('refresh').addEventListener('click', () => { loadAgent(); loadTcp(); loadPrio(); });
+// Module Z-Prio : bouton « Nouveaux < 24 h »
+$('modules').addEventListener('click', e => {
+  if (!e.target.closest('.prio-24')) return;
+  prioNouveaux = !prioNouveaux; store.set('prio24', prioNouveaux ? '1' : '0');
+  draw();
+});
+// Module Z-TCP : choix dans la liste, ou code saisi puis Entrée (« grp_c100740 », « c100740 » ou « 100740 »)
+$('modules').addEventListener('change', e => { if (e.target.matches('.tcp-sel')) choisirTcp(e.target.value); });
+
+// Recherche propre à un module
+$('modules').addEventListener('input', e => {
+  if (!e.target.matches('.m-rech')) return;
+  rech[e.target.dataset.m] = e.target.value.trim().toLowerCase();
+  draw();
+});
+
+// Bouton filtre : menu des colonnes à afficher (cases à cocher), mémorisé dans le navigateur
+const modDe = el => MODULES.find(m => m.id === el.closest('section.p').dataset.module);
+function fermerMenus(sauf){
+  document.querySelectorAll('.menu-col').forEach(mc => { if (mc !== sauf){ mc.hidden = true; mc.parentElement.querySelector('.m-col').setAttribute('aria-expanded', 'false'); } });
+}
+$('modules').addEventListener('click', e => {
+  const b = e.target.closest('.m-col');
+  if (b){
+    const mc = b.parentElement.querySelector('.menu-col'), m = modDe(b);
+    fermerMenus(mc);
+    if (mc.hidden){ mc.innerHTML = menuColonnes(m); mc.hidden = false; b.setAttribute('aria-expanded', 'true'); }
+    else { mc.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+    return;
+  }
+  const raz = e.target.closest('.m-raz');
+  if (raz){
+    const m = modDe(raz);
+    try { localStorage.removeItem('colonnes:' + m.id); localStorage.removeItem('largeurs:' + m.id); } catch(x){}
+    raz.closest('.menu-col').innerHTML = menuColonnes(m);
+    enTetes(m); draw();
+  }
+});
+$('modules').addEventListener('change', e => {
+  if (!e.target.matches('.menu-col input[type=checkbox]')) return;
+  const mc = e.target.closest('.menu-col'), m = modDe(mc);
+  const coches = [...mc.querySelectorAll('input:checked')].map(i => i.value);
+  if (!coches.length){ e.target.checked = true; return; } // au moins une colonne
+  // Ordre : celui de la liste des colonnes possibles
+  store.set('colonnes:' + m.id, JSON.stringify(m.cols.map(c => c.k).filter(k => coches.includes(k))));
+  enTetes(m); draw();
+});
+document.addEventListener('click', e => { if (!e.target.closest('.menu-col, .m-col')) fermerMenus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerMenus(); });
+
+// Poignées entre les colonnes : tirer la poignée entre A et B élargit A et rétrécit B d'autant (ou l'inverse) ;
+// les autres colonnes ne bougent pas. Double-clic : retour aux largeurs automatiques.
+const LARGEUR_MIN = 32; // px
+$('modules').addEventListener('pointerdown', e => {
+  const p = e.target.closest('.poignee'); if (!p) return;
+  e.preventDefault();
+  const m = modDe(p), th = p.closest('th'), ths = [...th.parentElement.children], i = ths.indexOf(th);
+  const vis = visibles(m), table = zone(m.id).table;
+  // Point de départ : largeurs réglées si elles existent, sinon largeurs actuelles mesurées
+  let L = largeurs(m);
+  if (!vis.every(c => L[c.k] > 0)){ L = {}; ths.forEach((x, j) => { L[vis[j].k] = Math.round(x.getBoundingClientRect().width); }); appliquerLargeurs(m, L); }
+  const ka = vis[i].k, kb = vis[i + 1].k, a0 = L[ka], b0 = L[kb], x0 = e.clientX;
+  const cols = table.querySelectorAll('col');
+  p.classList.add('actif'); document.body.classList.add('redim');
+  try { p.setPointerCapture(e.pointerId); } catch(x){} // la souris reste « accrochée » à la poignée pendant le glissement
+  const bouger = ev => {
+    const wa = Math.max(LARGEUR_MIN, Math.min(a0 + b0 - LARGEUR_MIN, a0 + ev.clientX - x0));
+    L[ka] = wa; L[kb] = a0 + b0 - wa;
+    cols[i].style.width = L[ka] + 'px'; cols[i + 1].style.width = L[kb] + 'px';
+  };
+  const fin = () => {
+    p.removeEventListener('pointermove', bouger); p.removeEventListener('pointerup', fin); p.removeEventListener('pointercancel', fin);
+    p.classList.remove('actif'); document.body.classList.remove('redim');
+    store.set('largeurs:' + m.id, JSON.stringify(L));
+    if (m.lignes) limiterLignes(m);
+  };
+  p.addEventListener('pointermove', bouger); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
+});
+// Poignée horizontale entre deux modules empilés : tirer vers le bas agrandit le module du dessus et réduit d'autant
+// celui du dessous (et l'inverse). Garde-fou : chacun garde au moins HAUTEUR_MIN. Double-clic : partage automatique.
+$('modules').addEventListener('pointerdown', e => {
+  const sep = e.target.closest('.sep-h'); if (!sep) return;
+  e.preventDefault();
+  const haut = sep.previousElementSibling, bas = sep.nextElementSibling;
+  const dispo = dispoPaire(sep), h0 = haut.getBoundingClientRect().height, y0 = e.clientY;
+  if (dispo < 2 * HAUTEUR_MIN) return; // pas assez de place pour partager
+  let h = h0;
+  sep.classList.add('actif'); document.body.classList.add('redim-h');
+  try { sep.setPointerCapture(e.pointerId); } catch(x){}
+  haut.dataset.hauteurReglee = '1'; haut.style.maxHeight = 'none'; haut.querySelector('.scroll').style.maxHeight = '';
+  bas.style.flex = '1 1 0'; bas.style.maxHeight = 'none';
+  const bouger = ev => {
+    h = Math.round(Math.max(HAUTEUR_MIN, Math.min(dispo - HAUTEUR_MIN, h0 + ev.clientY - y0)));
+    haut.style.flex = `0 0 ${h}px`;
+  };
+  const fin = () => {
+    sep.removeEventListener('pointermove', bouger); sep.removeEventListener('pointerup', fin); sep.removeEventListener('pointercancel', fin);
+    sep.classList.remove('actif'); document.body.classList.remove('redim-h');
+    store.set('hauteur:' + sep.dataset.haut, String(h));
+  };
+  bouger({ clientY: y0 });
+  sep.addEventListener('pointermove', bouger); sep.addEventListener('pointerup', fin); sep.addEventListener('pointercancel', fin);
+});
+$('modules').addEventListener('dblclick', e => {
+  const sep = e.target.closest('.sep-h'); if (!sep) return;
+  try { localStorage.removeItem('hauteur:' + sep.dataset.haut); } catch(x){}
+  draw();
+});
+let attenteResize = null;
+addEventListener('resize', () => { clearTimeout(attenteResize); attenteResize = setTimeout(appliquerHauteurs, 150); });
+$('modules').addEventListener('dblclick', e => {
+  const p = e.target.closest('.poignee'); if (!p) return;
+  const m = modDe(p);
+  try { localStorage.removeItem('largeurs:' + m.id); } catch(x){}
+  appliquerLargeurs(m); draw();
+});
+$('modules').addEventListener('keydown', e => {
+  if (!e.target.matches('.tcp-code') || e.key !== 'Enter') return;
+  const code = normCodeTcp(e.target.value);
+  e.target.classList.toggle('err', !code);
+  if (!code) return;
+  e.target.value = '';
+  choisirTcp(code);
+});
+const pick = e => { const k = e.target.closest('.k[data-f]'); if (!k) return; flt = flt === k.dataset.f ? '' : k.dataset.f; draw(); };
+$('inst').addEventListener('click', pick);
+$('inst').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(e); } });
+for (const m of MODULES) zone(m.id).table.tHead.addEventListener('click', e => {
+  const th = e.target.closest('th'); if (!th || e.target.closest('.poignee')) return; // une poignée ne trie pas
+  const k = th.dataset.k, num = th.classList.contains('n');
+  so[m.id] = so[m.id][0] === k ? [k, -so[m.id][1]] : [k, num && k !== 'maj' ? -1 : 1];
+  draw();
+});
+
+// ---------- Connexion (même fonctionnement que l'application d'affectation) ----------
+function authMsg(text, err){ $('authMsg').textContent = text || ''; $('authMsg').className = 'msg' + (err ? ' err' : ''); }
+function showLogin(text, err){ $('loginForm').hidden = false; $('pwForm').hidden = true; authMsg(text, err); show('auth'); }
+function showSetPassword(){ $('loginForm').hidden = true; $('pwForm').hidden = false; $('pwMsg').textContent = ''; show('auth'); $('newPassword').focus(); }
+
+async function boot(user){
+  show('loading');
+  try {
+    const r = await db.from('members').select('role, email').eq('user_id', user.id).maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data){ await db.auth.signOut(); showLogin('Ce compte n\'a pas accès au tableau de bord. Contactez un administrateur.', true); return; }
+    me = { id: user.id, email: r.data.email || user.email, role: r.data.role };
+    show('app');
+    draw();
+    loadTcp(); loadPrio(); // indépendants de l'agent
+    await loadAgents();
+    await loadAgent();
+  } catch (err){
+    console.error(err);
+    showLogin('Impossible de charger les données : ' + (err.message || err), true);
+  }
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginBtn').disabled = true; authMsg('Connexion…');
+  const res = await db.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPassword').value });
+  $('loginBtn').disabled = false;
+  if (res.error){ authMsg(res.error.message === 'Invalid login credentials' ? 'Adresse e-mail ou mot de passe incorrect.' : res.error.message, true); return; }
+  $('loginPassword').value = ''; authMsg('');
+  boot(res.data.user);
+});
+$('forgotBtn').addEventListener('click', async () => {
+  const email = $('loginEmail').value.trim();
+  if (!email){ authMsg('Saisissez d\'abord votre adresse e-mail.', true); $('loginEmail').focus(); return; }
+  const res = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  authMsg(res.error ? res.error.message : 'Si ce compte existe, un e-mail pour choisir un nouveau mot de passe vient d\'être envoyé.', !!res.error);
+});
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('newPassword').value, p2 = $('newPassword2').value;
+  if (p1 !== p2){ $('pwMsg').textContent = 'Les deux mots de passe ne correspondent pas.'; $('pwMsg').className = 'msg err'; return; }
+  const res = await db.auth.updateUser({ password: p1 });
+  if (res.error){ $('pwMsg').textContent = res.error.message; $('pwMsg').className = 'msg err'; return; }
+  $('newPassword').value = $('newPassword2').value = '';
+  boot(res.data.user);
+});
+$('logout').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+
+async function start(){
+  if (!window.supabase){ showLogin('Impossible de charger le module de connexion. Vérifiez la connexion internet.', true); $('loginBtn').disabled = true; return; }
+  const hash = location.hash, linkType = (hash.match(/[#&]type=([a-z_]+)/) || [])[1], linkError = /[#&]error=/.test(hash);
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  db.auth.onAuthStateChange(event => {
+    if (event === 'PASSWORD_RECOVERY') showSetPassword();
+    if (event === 'SIGNED_OUT' && me) location.reload();
+  });
+  const session = (await db.auth.getSession()).data.session;
+  if (hash) history.replaceState(null, '', location.pathname + location.search);
+  if (session && (linkType === 'invite' || linkType === 'recovery')) showSetPassword();
+  else if (session) boot(session.user);
+  else showLogin(linkError ? 'Ce lien a expiré ou a déjà servi. Utilisez « Mot de passe oublié ».' : '', linkError);
+}
+start();
+})();
+</script>
+</body>
+</html>
