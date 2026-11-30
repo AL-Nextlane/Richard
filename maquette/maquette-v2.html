@@ -1,0 +1,159 @@
+<title>Tableau de bord support</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : instrument de travail quotidien, pas une vitrine
+   IDEA un tableau de bord d'avion : tout sur un écran, chaque chiffre à sa place, rien de décoratif
+   PICTURE les deux tableaux denses (tickets Zendesk, bugs Jira) côte à côte, sous une ligne d'instruments
+   COLOUR bandeau #0b1f4b, bleu Zendesk #2a6fdb, magenta Jira #e0115f, orange R&D #eb6834, gris attente #9aa7bb ; nuit quasi noire
+   TYPE Red Hat Display 700 (titre seul) + Red Hat Text
+   LAYOUT laptop : bandeau 44px, ligne d'instruments, deux tableaux qui remplissent l'écran et défilent chacun ; téléphone : tout empilé */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0e1014);--panel:light-dark(#fff,#16191f);--ink:light-dark(#101828,#e6e9ef);--mut:light-dark(#5b667a,#8b94a3);--line:light-dark(#e1e5ed,#262b34);--head:light-dark(#f6f8fb,#1b1f26);--hover:light-dark(#f1f5fd,#1d222b);--band:#0b1f4b;--zd:#2a6fdb;--jira:#e0115f;--rd:#eb6834;--wait:#9aa7bb;--oth:light-dark(#5b667a,#6e7681);--warn:light-dark(#b45309,#f5a524);--jg-fg:light-dark(#42526e,#adbac7);--jg-bg:light-dark(#dfe1e6,#1c2128);--jb-fg:light-dark(#0052cc,#58a6ff);--jb-bg:light-dark(#deebff,#0d2a45);--jv-fg:light-dark(#006644,#3fb950);--jv-bg:light-dark(#e3fcef,#0a2d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.g{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:44px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:6px}
+.top h1{font:700 16px/1 "Red Hat Display",system-ui,sans-serif;margin:0;white-space:nowrap}
+.top select,.top input{font:inherit;font-size:14px;height:30px;border-radius:6px;border:1px solid #3a4f86;background:#13295c;color:#fff;padding:0 8px}
+.top select{min-width:190px}
+.top input{width:180px}
+.top input::placeholder{color:#9fb0d6}
+.sync{color:#b9c6e4;font-size:12px;white-space:nowrap}
+.sync b{color:#7ee2a8;font-weight:600}
+.short{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.short a{color:#dfe6f7;text-decoration:none;font-size:12px;padding:5px 8px;border-radius:5px;background:#16306b;white-space:nowrap}
+.short a:hover{background:#1f3e86}
+.inst{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;background:var(--panel);border-bottom:1px solid var(--line)}
+.who{display:flex;flex-direction:column;justify-content:center;padding:6px 14px 6px 0;margin-right:4px;border-right:1px solid var(--line)}
+.who b{font-size:14px}
+.who span{color:var(--mut);font-size:11.5px}
+.k{display:flex;flex-direction:column;justify-content:center;padding:5px 12px;border-right:1px solid var(--line);cursor:pointer;border-top:3px solid transparent}
+.k:hover{background:var(--hover)}
+.k[aria-pressed=true]{background:var(--hover);border-top-color:var(--c,var(--ink))}
+.k b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
+.k span{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.k.ro{cursor:default}
+.k.ro:hover{background:none}
+.load{flex:1 1 220px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 0 6px 12px}
+.load span{font-size:11.5px;color:var(--mut)}
+.bar{display:flex;height:8px;border-radius:2px;overflow:hidden;gap:1px;background:var(--line)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:8px;padding-block:8px;min-height:0}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph h2{margin:0;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.ph h2 i{width:8px;height:8px;border-radius:2px}
+.ph small{color:var(--mut);font-size:12px;margin-left:auto;white-space:nowrap}
+.scroll{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--head);font-size:11.5px;font-weight:600;color:var(--mut);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+th[data-s]::after{content:attr(data-s);margin-left:3px}
+td{padding:3px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+tr:hover td{background:var(--hover)}
+td.sj{white-space:normal;width:100%;max-width:0;min-width:12em}
+td.sj div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td a{font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+.zd a{color:var(--zd)}
+.jr a{color:var(--jira)}
+.cl{color:var(--mut);max-width:13em;overflow:hidden;text-overflow:ellipsis}
+.e{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:3px;color:#fff}
+.js{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:.02em}
+.st{color:var(--warn);font-weight:600}
+.ch{color:var(--zd);font-weight:700;font-size:11px}
+.lk{color:var(--jira);font-size:11px;font-weight:600}
+.pr{font-size:11.5px}
+.empty{padding:14px 10px;color:var(--mut)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12px;color:var(--mut);padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+.foot b{color:var(--ink);font-weight:600}
+.later{border:1px dashed var(--line);border-radius:4px;padding:1px 6px}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}html,body{height:auto}.scroll{max-height:none}.p{min-height:auto}}
+@media(max-width:600px){.top select,.top input{width:100%;min-width:0}.short{margin-left:0}.who{width:100%;border-right:0;border-bottom:1px solid var(--line)}.k{padding:5px 9px}.load{flex-basis:100%;padding-left:0}.hs{display:none}}
+</style>
+
+<header class="top g">
+  <h1>Support</h1>
+  <select id="agent" aria-label="Agent"></select>
+  <input id="q" type="search" placeholder="Filtrer : client, sujet, n°…" aria-label="Filtrer les deux tableaux">
+  <span class="sync">Zendesk <b>●</b> Jira <b>●</b> · à jour 09:42</span>
+  <nav class="short" aria-label="Raccourcis">
+    <a href="#">Affectation</a><a href="#">Zendesk</a><a href="#">Jira ACTO</a><a href="#">Référence de tri</a><a href="#">Connexions clients</a>
+  </nav>
+</header>
+
+<section class="inst g" id="inst" aria-live="polite"></section>
+
+<main class="g">
+  <section class="p">
+    <div class="ph"><h2><i style="background:var(--zd)"></i>Tickets Zendesk</h2><small id="zc"></small></div>
+    <div class="scroll"><table id="tz"><thead><tr>
+      <th data-k="0">N°</th><th data-k="1">État</th><th data-k="2">Sujet</th><th data-k="3" class="hs">Client</th><th data-k="4" class="hs">Catégorie</th><th data-k="5" class="n">Âge</th><th data-k="6" class="n">Sans MAJ</th><th data-k="7" class="n hs">Temps</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="p">
+    <div class="ph"><h2><i style="background:var(--jira)"></i>Bugs Jira (rapporteur)</h2><small id="jc"></small></div>
+    <div class="scroll"><table id="tj"><thead><tr>
+      <th data-k="0">Clé</th><th data-k="2">Statut</th><th data-k="1">Résumé</th><th data-k="6" class="hs">Version</th><th data-k="7" class="n">MAJ</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<footer class="foot g">
+  <span>Clients principaux <span class="later">à définir</span></span>
+  <span>Clic sur un compteur : filtre les tickets · clic sur un en-tête : tri</span>
+  <span style="margin-left:auto">Maquette : agents, tickets, clients et bugs fictifs</span>
+</footer>
+
+<script>
+{
+const ET={en_cours:['En cours','var(--zd)'],attente_client:['Attente client','var(--wait)'],pause_rd:['Pause R&D','var(--rd)'],pause_autre:['Pause autre','var(--oth)']};
+const JC={new:['jg'],indeterminate:['jb'],done:['jv']};
+const C=['Garage du Lac (C100412)','Auto Sud Distribution (C100587)','Groupe Horizon - Holding (C100230)','Centre Auto Rive (C101118)','Garage des Pins (C100975)','Étoile Motors 44 (C100661)','Trucks Service Ouest (C101302)'];
+const S=['Remise non appliquée sur la facture atelier','Export comptable en double','Bon de commande non transmis au fournisseur','Tarif PR non mis à jour après intégration','Impression OR bloquée','Erreur lors de la clôture d’OR','Liaison constructeur interrompue','Commandes de stock incohérentes','Message bloquant à l’ouverture d’OR','Interface diagnostic : pièces non remontées','Lenteur à la récupération des commandes','Service d’import arrêté aléatoirement','Prix forfait incorrect depuis l’outil constructeur','Entrée de stock impossible','Numéro de commande absent de l’accusé','Comptabilisation impossible d’une facture garantie','Référence identique sur plusieurs marques','Synchronisation véhicule impossible','Mise à jour tarif constructeur','Suppression de RDV non conforme'];
+const CAT=['Atelier','Atelier','Magasin','Magasin','Divers','Comptabilité'];
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const mk=(n,mix)=>Array.from({length:n},(_,i)=>{const e=mix[Math.floor(rnd()*mix.length)],age=Math.round(rnd()**2*420)+1;return[1305900-i*997-Math.floor(rnd()*400),e,S[Math.floor(rnd()*S.length)],C[Math.floor(rnd()*C.length)],CAT[Math.floor(rnd()*CAT.length)],age,Math.min(age,Math.round(rnd()**1.6*60)),Math.round(rnd()**2*340)+2,rnd()<.12]});
+const JS=[['À faire','new'],['Backlog','new'],['En cours','indeterminate'],['Revue en cours','indeterminate'],['Pending Test','indeterminate'],['Blocked','indeterminate'],['Ready to be Released','done'],['Terminé(e)','done']];
+const mkj=(n,tk)=>Array.from({length:n},(_,i)=>{const s=JS[Math.floor(rnd()*JS.length)],t=tk[Math.floor(rnd()*tk.length)];return['ACTO-'+(4890-i*17),t?t[2]:S[i%S.length],s[0],s[1],['Haute','Moyenne','Moyenne','Basse'][Math.floor(rnd()*4)],t?t[3]:C[i%C.length],s[1]==='done'?'2026.'+(10+Math.floor(rnd()*2))+'.'+Math.floor(rnd()*4):'',Math.round(rnd()**1.5*45),t?t[0]:null]});
+const AG=[['Camille Martin','N2 ICS',38,['pause_rd','pause_rd','pause_rd','pause_rd','attente_client','en_cours','pause_rd','attente_client']],['Julien Bernard','N1 ICS',22,['en_cours','en_cours','attente_client','pause_rd','pause_autre','attente_client']],['Sarah Petit','CE Customer Support',15,['en_cours','attente_client','pause_rd','pause_autre']]].map(([nom,grp,n,mix])=>{const t=mk(n,mix).filter(r=>r[1]==='pause_rd'||rnd()<.95);t.forEach(r=>{if(r[1]==='attente_client'||r[1]==='en_cours'){r[5]=Math.min(r[5],2+Math.floor(rnd()*45));r[6]=Math.min(r[6],r[5],Math.floor(rnd()**2*30))}});const j=mkj(Math.round(n*.45),t.filter(r=>r[1]==='pause_rd'));j.forEach(b=>{const tk=t.find(r=>r[0]===b[8]);if(tk)tk[9]=b[0]});return{nom,grp,t,j,res:40+Math.floor(rnd()*35)}});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d=n=>n+' j';
+const hm=m=>m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min';
+const $=id=>document.getElementById(id);
+let cur=0,flt='',q='';
+const so={tz:[5,-1],tj:[7,1]};
+try{const v=localStorage.getItem('agent');if(v!==null&&AG[+v])cur=+v}catch(e){}
+$('agent').innerHTML=AG.map((a,i)=>`<option value="${i}">${esc(a.nom)} · ${esc(a.grp)}</option>`).join('');
+$('agent').value=cur;
+const match=r=>!q||r.join(' ').toLowerCase().includes(q);
+const sortBy=(rows,[k,dir])=>rows.slice().sort((a,b)=>{const x=a[k],y=b[k];return(typeof x==='number'&&typeof y==='number'?x-y:String(x??'').localeCompare(String(y??''),'fr'))*dir});
+function draw(){
+  const a=AG[cur],cnt={en_cours:0,attente_client:0,pause_rd:0,pause_autre:0};
+  a.t.forEach(r=>cnt[r[1]]++);
+  const stale=a.t.filter(r=>r[6]>14&&r[1]!=='pause_rd').length,jo=a.j.filter(b=>b[3]!=='done').length;
+  const K=[['',a.t.length,'tickets ouverts','var(--ink)'],...Object.keys(ET).map(k=>[k,cnt[k],ET[k][0],ET[k][1]]),['stale',stale,'sans MAJ > 14 j','var(--warn)']];
+  $('inst').innerHTML=`<div class="who"><b>${esc(a.nom)}</b><span>${esc(a.grp)}</span></div>`+
+    K.map(k=>`<div class="k" role="button" tabindex="0" data-f="${k[0]}" aria-pressed="${k[0]===flt}" style="--c:${k[3]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join('')+
+    `<div class="k ro"><b>${a.res}</b><span>résolus 30 j</span></div><div class="k ro" style="--c:var(--jira)"><b>${jo}</b><span>bugs Jira ouverts</span></div>`+
+    `<div class="load"><span>Répartition de la charge</span><div class="bar">${Object.keys(ET).filter(k=>cnt[k]).map(k=>`<div style="flex:${cnt[k]};background:${ET[k][1]}" title="${ET[k][0]} : ${cnt[k]}"></div>`).join('')}</div></div>`;
+  let rows=a.t.filter(r=>(!flt||(flt==='stale'?r[6]>14&&r[1]!=='pause_rd':r[1]===flt))&&match(r));
+  rows=sortBy(rows,so.tz);
+  $('zc').textContent=rows.length+' / '+a.t.length+(flt?' · filtre : '+(flt==='stale'?'sans MAJ > 14 j':ET[flt][0]):'');
+  $('tz').tBodies[0].innerHTML=rows.map(r=>`<tr><td class="zd"><a href="#">${r[0]}</a></td><td><span class="e" style="background:${ET[r[1]][1]}">${ET[r[1]][0]}</span></td><td class="sj"><div title="${esc(r[2])}">${r[8]?'<span class="ch">CH </span>':''}${esc(r[2])}${r[9]?` <span class="lk">${esc(r[9])}</span>`:''}</div></td><td class="cl hs" title="${esc(r[3])}">${esc(r[3])}</td><td class="hs">${esc(r[4])}</td><td class="n">${d(r[5])}</td><td class="n${r[6]>14&&r[1]!=='pause_rd'?' st':''}">${d(r[6])}</td><td class="n hs">${hm(r[7])}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun ticket pour ce filtre.</td></tr>';
+  const jr=sortBy(a.j.filter(match),so.tj);
+  $('jc').textContent=jo+' ouverts / '+a.j.length;
+  $('tj').tBodies[0].innerHTML=jr.map(b=>`<tr><td class="jr"><a href="#">${b[0]}</a></td><td><span class="js" style="color:var(--${JC[b[3]]}-fg);background:var(--${JC[b[3]]}-bg)">${esc(b[2])}</span></td><td class="sj"><div title="${esc(b[1])}">${esc(b[1])}</div></td><td class="hs">${esc(b[6]||'–')}</td><td class="n">${d(b[7])}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Aucun bug pour ce filtre.</td></tr>';
+  for(const id of ['tz','tj'])$(id).querySelectorAll('th').forEach(th=>{th.dataset.s=+th.dataset.k===so[id][0]?(so[id][1]>0?'▲':'▼'):'';if(!th.dataset.s)delete th.dataset.s});
+}
+$('agent').addEventListener('change',e=>{cur=+e.target.value;flt='';try{localStorage.setItem('agent',cur)}catch(x){}draw()});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
+const pick=e=>{const k=e.target.closest('.k[data-f]');if(!k)return;const f=k.dataset.f;flt=flt===f?'':f;draw()};
+$('inst').addEventListener('click',pick);
+$('inst').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+for(const id of ['tz','tj'])$(id).tHead.addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=+th.dataset.k;so[id]=so[id][0]===k?[k,-so[id][1]]:[k,1];draw()});
+draw();
+}
+</script>

@@ -1,0 +1,190 @@
+<title>Tableau de bord support</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : outil interne de pilotage, montré aux collègues
+   IDEA le poste de supervision d'un support : une console où l'on choisit un agent et où tout se recompose
+   PICTURE la fiche agent : sa charge en barres par statut, ses tickets et ses bugs Jira côte à côte
+   COLOUR blanc, bandeau oxford #0b1f4b, bleu #2a6fdb pour Zendesk, magenta #e0115f pour Jira, orange #eb6834 pour R&D
+   TYPE Red Hat Display 700 + Red Hat Text
+   LAYOUT bandeau (titre, sélecteur d'agent, raccourcis) ; puis fiche agent large ; deux colonnes tickets / Jira ; file non prise en charge ; clients */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#070f26);--panel:light-dark(#fff,#0f1b3a);--ink:light-dark(#101828,#e8ecf6);--mut:light-dark(#5b667a,#9aa6bf);--line:light-dark(#dfe4ee,#22305a);--band:#0b1f4b;--zd:#2a6fdb;--jira:#e0115f;--rd:#eb6834;--wait:#9aa7bb;--ok:#1f9d55;--soft:light-dark(#eef2f9,#17244a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:18px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(24px,3vw,32px);line-height:1.05}
+.top p{margin:4px 0 0;color:#b9c6e4;font-size:13.5px}
+.pick{display:flex;align-items:center;gap:10px}
+.pick label{font-size:13.5px;color:#b9c6e4}
+select{font:inherit;font-size:16px;padding:8px 34px 8px 12px;border-radius:9px;border:1px solid #3a4f86;background:#13295c;color:#fff;min-width:220px}
+.short{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.short a{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;background:#16306b;color:#e6ecfb;text-decoration:none;font-size:13.5px;font-weight:500}
+.short a:hover{background:#1f3e86}
+.short i{width:9px;height:9px;border-radius:3px}
+main{padding-block:22px 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.agent{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:28px;align-items:center}
+.who{display:flex;gap:14px;align-items:center}
+.av{width:54px;height:54px;border-radius:50%;background:var(--zd);color:#fff;display:grid;place-items:center;font:700 19px "Red Hat Display",sans-serif;flex:none}
+.who h2{font-size:26px;line-height:1.1}
+.who p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--soft);border-radius:9px;padding:10px 12px}
+.kpi b{display:block;font:700 26px/1.1 "Red Hat Display",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.load h3{font-size:14px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px}
+.bar div{display:flex;align-items:center;padding-left:10px;color:#fff;font-weight:600;font-size:13.5px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13.5px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hd h2{font-size:19px}
+.hd small{color:var(--mut);font-size:13px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer;min-height:32px}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12.5px;color:var(--mut);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.id a{font-weight:600;color:var(--zd);text-decoration:none;white-space:nowrap}
+td.key a{font-weight:600;color:var(--jira);text-decoration:none;white-space:nowrap}
+td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.sub{color:var(--mut);font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.link{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.queue{margin-top:18px}
+.qgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px}
+.age{display:grid;grid-template-columns:96px minmax(0,1fr) 26px;gap:10px;align-items:center;margin-top:9px;font-size:13.5px}
+.age .t{height:12px;border-radius:0 4px 4px 0;background:var(--zd)}
+.age b{text-align:right}
+.clients{margin-top:18px}
+.cl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
+.cli{background:var(--soft);border-radius:10px;padding:12px 14px}
+.cli h3{font-size:15px}
+.cli p{margin:6px 0 0;font-size:13.5px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap}
+.cli p b{color:var(--ink)}
+.later{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;color:var(--mut);border:1px dashed var(--line);border-radius:99px;padding:1px 9px}
+footer{margin-top:22px;color:var(--mut);font-size:13px}
+@media(max-width:900px){.agent,.cols,.qgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){select{min-width:0;width:100%}.pick{width:100%}table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Tableau de bord support</h1>
+      <p>Zendesk et Jira réunis · mis à jour à 09:42</p>
+    </div>
+    <div class="pick">
+      <label for="agent">Agent</label>
+      <select id="agent"></select>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="short" aria-label="Mes programmes">
+      <a href="#"><i style="background:#5b8def"></i>Affectation des tickets</a>
+      <a href="#"><i style="background:#f2b33d"></i>Bilan client</a>
+      <a href="#"><i style="background:#e0115f"></i>Bugs Jira</a>
+      <a href="#"><i style="background:#1f9d55"></i>Zendesk</a>
+      <a href="#"><i style="background:#9aa7bb"></i>+ Ajouter un raccourci</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel agent" aria-live="polite">
+    <div>
+      <div class="who"><div class="av" id="av"></div><div><h2 id="name"></h2><p id="role"></p></div></div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="load">
+      <h3>Charge actuelle par statut</h3>
+      <div class="bar" id="bar"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <div class="hd"><h2>Tickets Zendesk</h2><small id="tcount"></small></div>
+      <div class="chips" id="chips" role="group" aria-label="Filtrer par statut"></div>
+      <div class="scroll"><table><thead><tr><th>Ticket</th><th>Sujet</th><th class="hide-s">Client</th><th>Statut</th><th class="n">Âge</th></tr></thead><tbody id="tickets"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <div class="hd"><h2>Bugs Jira créés par l'agent</h2><small id="jcount"></small></div>
+      <div class="scroll"><table><thead><tr><th>Clé</th><th>Résumé</th><th>Statut</th></tr></thead><tbody id="jira"></tbody></table></div>
+    </section>
+  </div>
+
+  <section class="panel queue">
+    <div class="hd"><h2>Tickets non pris en charge</h2><small>N1 ICS, N2 ICS et Customer Support · sans agent</small></div>
+    <div class="qgrid">
+      <div class="scroll"><table><thead><tr><th>Ticket</th><th>Sujet</th><th class="hide-s">Client</th><th>Catégorie</th><th class="n">Attente</th></tr></thead><tbody id="queue"></tbody></table></div>
+      <div><h3 style="font-size:14px;color:var(--mut)">Depuis combien de temps</h3><div id="ages"></div></div>
+    </div>
+  </section>
+
+  <section class="panel clients">
+    <div class="hd"><h2>Clients principaux <span class="later">à définir</span></h2><small>30 derniers jours</small></div>
+    <div class="cl" id="clients"></div>
+  </section>
+
+  <footer>Maquette : agents, tickets, clients et bugs sont fictifs.</footer>
+</main>
+
+<script>
+{
+const ST={open:['Ouvert','var(--zd)'],pending:['Attente client','var(--wait)'],hold:['Pause R&D','var(--rd)'],solved:['Résolu','var(--ok)']};
+const JS={todo:['À faire','#7d8ba1'],dev:['En développement','#2a6fdb'],test:['En recette','#8b5cf6'],done:['Livré','#1f9d55']};
+const AG=[
+ {name:'Camille Martin',role:'N2 ICS · Atelier, Magasin',solved:31,mins:52,
+  t:[[1304901,'Remise non appliquée sur la facture atelier','Garage du Lac','open',1],[1302210,'Export comptable en double','Auto Sud Distribution','hold',9],[1301877,'Bon de commande non transmis au fournisseur','Garage du Lac','pending',4],[1299540,'Tarif PR non mis à jour','Groupe Horizon','open',2],[1297312,'Impression OR bloquée','Centre Auto Rive','hold',21],[1295108,'Erreur lors de la clôture d’OR','Auto Sud Distribution','pending',6],[1290033,'Liaison constructeur interrompue','Groupe Horizon','hold',38]],
+  j:[['ICAR-4821','Export comptable : écritures en double','dev',1302210],['ICAR-4790','Impression OR : blocage sur modèle personnalisé','test',1297312],['ICAR-4712','Liaison constructeur : reprise après coupure','todo',1290033],['ICAR-4655','Calcul de remise sur forfait','done',null]]},
+ {name:'Julien Bernard',role:'N1 ICS · Divers, Comptabilité',solved:44,mins:38,
+  t:[[1304420,'Connexion impossible après mise à jour','Centre Auto Rive','open',0],[1303318,'Balance âgée incorrecte','Garage des Pins','pending',3],[1300042,'Service d’import arrêté','Groupe Horizon','hold',12]],
+  j:[['ICAR-4803','Service d’import : arrêt après 24 h','dev',1300042]]},
+ {name:'Sarah Petit',role:'N2 ICS · Vente VN-VO',solved:27,mins:61,
+  t:[[1304777,'Reprise VO : valeur non reportée','Auto Sud Distribution','open',1],[1303001,'Numérotation des LPN en doublon','Garage du Lac','hold',7],[1301650,'Commissions non pointables','Groupe Horizon','open',3],[1298822,'Fiche véhicule incomplète','Garage des Pins','pending',8]],
+  j:[['ICAR-4817','LPN : plages de numéros identiques','todo',1303001],['ICAR-4701','Fiche VO : champs manquants à l’import','done',null]]}
+];
+const Q=[[1305210,'Absence d’entrées de stock','Garage des Pins','Atelier',0.2],[1305133,'Question sur les commandes automatiques','Groupe Horizon','Atelier',1.1],[1304980,'Facture PR constructeur manquante','Garage du Lac','Magasin',2.4],[1303550,'Interface catalogue indisponible','Centre Auto Rive','Magasin',6],[1299010,'Flux fournisseur en échec','Auto Sud Distribution','Magasin',19],[1291200,'Paramétrage des points de contrôle','Garage des Pins','Atelier',47]];
+const CL=[['Groupe Horizon',38,6,2],['Auto Sud Distribution',29,4,1],['Garage du Lac',24,5,1],['Centre Auto Rive',17,2,1]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const age=d=>d<1?Math.max(1,Math.round(d*24))+' h':Math.round(d)+' j';
+const $=id=>document.getElementById(id);
+let cur=0,flt='all';
+$('agent').innerHTML=AG.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('');
+function draw(){
+  const a=AG[cur],cnt={open:0,pending:0,hold:0};
+  a.t.forEach(t=>cnt[t[3]]++);
+  $('av').textContent=a.name.split(' ').map(w=>w[0]).join('');
+  $('name').textContent=a.name;$('role').textContent=a.role;
+  $('kpis').innerHTML=[[a.t.length,'tickets en cours'],[cnt.hold,'en pause R&D'],[a.solved,'résolus sur 30 j'],[a.mins+' min','par ticket']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  $('bar').innerHTML=['open','pending','hold'].filter(k=>cnt[k]).map(k=>`<div style="flex:${cnt[k]};background:${ST[k][1]}" title="${cnt[k]} ${ST[k][0]}">${cnt[k]}</div>`).join('');
+  $('legend').innerHTML=['open','pending','hold'].map(k=>`<span><i style="background:${ST[k][1]}"></i>${ST[k][0]} · ${cnt[k]}</span>`).join('');
+  $('chips').innerHTML=[['all','Tous',a.t.length],...['open','pending','hold'].map(k=>[k,ST[k][0],cnt[k]])].map(c=>`<button class="chip" data-f="${c[0]}" aria-pressed="${c[0]===flt}">${c[1]} (${c[2]})</button>`).join('');
+  const rows=a.t.filter(t=>flt==='all'||t[3]===flt);
+  $('tcount').textContent=rows.length+' sur '+a.t.length;
+  $('tickets').innerHTML=rows.map(t=>`<tr><td class="id"><a href="#">${t[0]}</a></td><td>${esc(t[1])}${a.j.some(j=>j[3]===t[0])?`<div class="link">Bug lié : ${esc(a.j.find(j=>j[3]===t[0])[0])}</div>`:''}</td><td class="hide-s sub">${esc(t[2])}</td><td><span class="tag" style="background:${ST[t[3]][1]}">${ST[t[3]][0]}</span></td><td class="n">${age(t[4])}</td></tr>`).join('')||'<tr><td colspan="5" class="sub">Aucun ticket avec ce statut.</td></tr>';
+  $('jcount').textContent=a.j.filter(j=>j[2]!=='done').length+' ouverts sur '+a.j.length;
+  $('jira').innerHTML=a.j.map(j=>`<tr><td class="key"><a href="#">${j[0]}</a></td><td>${esc(j[1])}${j[3]?`<div class="link">Ticket ${j[3]}</div>`:''}</td><td><span class="dot" style="background:${JS[j[2]][1]}"></span>${JS[j[2]][0]}</td></tr>`).join('');
+}
+$('queue').innerHTML=Q.map(q=>`<tr><td class="id"><a href="#">${q[0]}</a></td><td>${esc(q[1])}</td><td class="hide-s sub">${esc(q[2])}</td><td>${esc(q[3])}</td><td class="n" style="${q[4]>7?'color:var(--rd);font-weight:600':''}">${age(q[4])}</td></tr>`).join('');
+const B=[['moins de 1 j',Q.filter(q=>q[4]<1).length],['1 à 7 j',Q.filter(q=>q[4]>=1&&q[4]<7).length],['7 à 30 j',Q.filter(q=>q[4]>=7&&q[4]<30).length],['plus de 30 j',Q.filter(q=>q[4]>=30).length]],mx=Math.max(...B.map(b=>b[1]));
+$('ages').innerHTML=B.map(b=>`<div class="age"><span>${b[0]}</span><span><div class="t" style="width:${b[1]/mx*100}%;${b[0].startsWith('plus')||b[0].startsWith('7')?'background:var(--rd)':''}"></div></span><b>${b[1]}</b></div>`).join('');
+$('clients').innerHTML=CL.map(c=>`<div class="cli"><h3>${esc(c[0])}</h3><p><span><b>${c[1]}</b> tickets</span><span><b>${c[2]}</b> ouverts</span><span><b style="color:var(--jira)">${c[3]}</b> bug${c[3]>1?'s':''} Jira</span></p></div>`).join('');
+$('agent').addEventListener('change',e=>{cur=+e.target.value;flt='all';draw()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;draw()}});
+draw();
+}
+</script>
