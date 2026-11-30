@@ -29,6 +29,17 @@
   - Ensuite : arrêter Render, retirer le jeton de ses variables, régénérer le jeton Jira.
   - Raison de sécurité : sur Render, `GET /api/config` renvoie le jeton Jira à quiconque ouvre l'adresse (le PIN n'est vérifié que dans la page).
 
+## Rappel : aperçu de la description dans le programme d'affectation (Affectation-tickets)
+
+Demandé le 30/11/2026. Afficher le début de la description quand on survole un ticket, **uniquement dans la vue Tickets avant affectation**.
+
+- Aujourd'hui, la description n'est stockée nulle part : il faut la lire dans Zendesk à l'affichage.
+- Fonction : action en lecture seule, qui reçoit des numéros de ticket et renvoie les 300 premiers caractères de chaque description (`/api/v2/tickets/show_many.json`, 100 tickets par appel).
+  - Recommandé : nouvelle petite fonction `zendesk-apercu`, indépendante du tableau de bord et de `zendesk-verif`. Autre possibilité : une action `apercu` dans `zendesk-tableau` (même code que le point 4 ci-dessus).
+- Page (`index.html`, `renderTickets` / `cellHTML`) : au premier survol, charger en une fois les aperçus des tickets de la vue, puis les garder en mémoire dans le navigateur. Les afficher dans une infobulle après un court délai ; elle remplace l'infobulle native du sujet.
+- Ne pas enregistrer les descriptions dans Supabase (données clients). Un ticket sans numéro Zendesk n'a pas d'aperçu.
+- Ne pas modifier `zendesk-verif`.
+
 ## Règles à respecter
 
 - Ne jamais changer les couleurs des statuts Jira ; statuts en étiquettes, points de couleur réservés aux pôles.
