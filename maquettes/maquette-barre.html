@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes : couleur de la barre des raccourcis</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Maquette seule (21/12) : couleurs de la barre des outils. Mêmes réglages que le dashboard, chiffres inventés. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1014;--panel:#16191f;--ink:#e6e9ef;--mut:#8b94a3;--line:#262b34;--head:#1b1f26;--band:#08090c;--band-in:#16191f;--base:#121519;--f:24%;--b:42%;--on:50%;--ong:26%}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f3f5;--panel:#fff;--ink:#111827;--mut:#5f6b7a;--line:#e3e6eb;--head:#f7f8fa;--band:#fff;--band-in:#f4f5f7;--base:#fff;--f:15%;--b:32%;--on:30%;--ong:11%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Red Hat Text",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.haut{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.haut h1{margin:0;font:700 16px "Red Hat Display",sans-serif}.haut button{margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--head)}
+.v{padding:16px 0 4px}.v h2{margin:0 16px 8px;font-size:14px}.v h2 span{font-weight:400;color:var(--mut);margin-left:8px}
+.top,.inst{display:flex;align-items:center;gap:10px;padding:0 12px;white-space:nowrap;overflow:hidden}
+.top{height:40px;background:var(--band)}.top b{font:700 16px "Red Hat Display",sans-serif}
+.sg{height:28px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:6px;background:var(--band-in);color:var(--mut);font-size:12px;font-weight:600}.sg i{font-style:normal;font-size:16px;color:var(--ink)}
+.inst{height:35px;background:color-mix(in srgb,var(--bo) var(--f),var(--base));border-bottom:1px solid color-mix(in srgb,var(--bo) var(--b),var(--base))}
+.q{width:250px;height:24px;line-height:22px;padding:0 9px;border:1px solid color-mix(in srgb,var(--bo) 40%,var(--line));border-radius:4px;background:var(--bg);color:var(--mut)}
+.sy,.l{color:color-mix(in srgb,var(--ink) 72%,var(--bo));font-size:12px}.sy i{font-style:normal;color:#3fb950}
+.d{margin-left:auto;display:flex;align-items:center;gap:5px}
+.d button{height:24px;padding:0 10px;border:1px solid color-mix(in srgb,var(--bo) 40%,var(--line));border-radius:6px;background:var(--bg);font-size:12.5px;font-weight:500}
+[data-theme=light] .d button{background:#fff}
+.d button:hover{border-color:var(--bo)}
+.d button[aria-pressed=true]{border-color:var(--bo);background:color-mix(in srgb,var(--bo) var(--on),var(--panel))!important}
+.l{font-size:12.5px;font-weight:500;padding:0 7px}.l:first-of-type{margin-left:4px;border-left:1px solid color-mix(in srgb,var(--bo) 55%,var(--line));padding-left:14px}.l small{opacity:.6}
+.m{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding-top:6px}
+.p{border:1px solid var(--line);background:var(--panel)}.p>div{display:flex;background:var(--head);border-bottom:1px solid var(--line)}
+.p h3{margin:0;padding:9px 11px;font-size:13px;background:color-mix(in srgb,var(--mc) var(--ong),var(--panel));border-right:1px solid color-mix(in srgb,var(--mc) 44%,var(--line))}
+.p p{margin:0;padding:6px 10px;color:var(--mut)}
+@media(max-width:1100px){.l,.sg+.sg{display:none}}
+</style>
+</head>
+<body>
+<div class="haut"><h1>Barre des raccourcis : 8 couleurs</h1><button type="button" id="th">Voir en clair</button></div>
+<main id="m"></main>
+<script>
+const V=[['Bleu-vert','actuel','#1f8a8a'],['Vert sapin','calme, plus naturel','#2f8a57'],['Violet','plus marqué','#7657c9'],['Prune','chaud et discret, plus sombre que le magenta de Jira','#94508f'],
+['Ambre foncé','chaud ; proche de la couleur des alertes','#b9791f'],['Cuivre','chaud, plus rouge que l’ambre','#b0603c'],['Gris ardoise','le plus discret','#7a8797'],['Olive','original et sobre','#84892f']];
+document.getElementById('m').innerHTML=V.map(([n,d,c],i)=>`<section class="v" style="--bo:${c}"><h2>${i+1}. ${n}<span>${d}</span></h2>
+<div class="top"><b>Richard</b><span class="sg">Antoine L.</span><span class="sg"><i>2</i>ouverts <i>12</i>en cours <i>7</i>pause</span><span class="sg">Prioritaires <i>6</i>en 5 j</span></div>
+<div class="inst"><span class="q">Filtrer : client, sujet, n°…</span><span class="sy">Zendesk <i>●</i> Jira <i>●</i> · à jour 14:32</span><div class="d"><button type="button" aria-pressed="true">Référence de tri</button><button type="button" aria-pressed="false">Gateway &amp; codes dealer</button><button type="button" aria-pressed="false">Atlassian</button><span class="l">Gateway Helper <small>↗</small></span><span class="l">Connexions clients <small>↗</small></span><span class="l">Affectation tickets <small>↗</small></span></div></div>
+<div class="m">${[['Mes tickets','#2a6fdb'],['Mes rapports de bug','#e0115f'],['Tickets prioritaires','#2a6fdb']].map(([t,k])=>`<div class="p" style="--mc:${k}"><div><h3>${t}</h3></div><p>Exemple de ligne</p></div>`).join('')}</div></section>`).join('');
+document.addEventListener('click',e=>{
+ if(e.target.id==='th'){const r=document.documentElement,l=r.dataset.theme==='dark';r.dataset.theme=l?'light':'dark';e.target.textContent=l?'Voir en sombre':'Voir en clair';return}
+ const b=e.target.closest('.d button');if(b)b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+</script>
+</body>
+</html>

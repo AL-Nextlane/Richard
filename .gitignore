@@ -2,3 +2,10 @@
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Réglages de l'AutoUpdater du Gateway : contiennent un identifiant et un mot de passe (23/12)
+updSettings.json
+
+# Brouillons de réponses et configuration locale (23/12)
+reponses
+config.json

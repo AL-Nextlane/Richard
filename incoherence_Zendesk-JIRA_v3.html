@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incohérence Zendesk/Jira</title>
+<!-- Page seule (03/12) : le module « Incohérence Zendesk/Jira » du tableau de bord (index.html), sans le reste.
+     Tickets en pause N1, N2, CE (tous agents, produit I'Car DMS depuis le 04/12) dont TOUS les bugs Jira liés sont Terminé, Ceased, Rejeté ou Résolu.
+     Mêmes fonctions Supabase que le tableau de bord (zendesk-tableau action « pauses », jira action « zendesk ») :
+     réservé aux comptes supervision (refusé côté serveur pour N1 et N2). Rien n'est lu avant le clic sur « Analyser ». -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0e1014);--panel:light-dark(#fff,#16191f);--ink:light-dark(#101828,#e6e9ef);--mut:light-dark(#5b667a,#8b94a3);--line:light-dark(#e1e5ed,#262b34);--head:light-dark(#f6f8fb,#1b1f26);--hover:light-dark(#f1f5fd,#1d222b);
+--zd:#2a6fdb;--jira:#e0115f;--rd:#eb6834;--warn:light-dark(#b45309,#f5a524);--err:light-dark(#c0262d,#ff6b6b);--ok:#3fb950;
+--jg-fg:light-dark(#42526e,#adbac7);--jg-bg:light-dark(#dfe1e6,#1c2128);--jb-fg:light-dark(#0052cc,#58a6ff);--jb-bg:light-dark(#deebff,#0d2a45);--jv-fg:light-dark(#006644,#3fb950);--jv-bg:light-dark(#e3fcef,#0a2d1a)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}h1 i{width:10px;height:10px;border-radius:50%;background:var(--rd)}
+button,input{font:inherit;font-size:13px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+button{cursor:pointer}button.pr{background:var(--zd);border-color:var(--zd);color:#fff}button:disabled{opacity:.6;cursor:default}
+#info{color:var(--mut)}
+.verif{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 4px 0 10px;border:1px solid var(--rd);border-radius:6px;background:color-mix(in oklab,var(--rd) 12%,var(--panel));color:var(--rd);font-weight:600;white-space:nowrap;cursor:text}
+.verif input{height:24px;width:110px;border-color:color-mix(in oklab,var(--rd) 45%,var(--line));background:var(--panel);font-weight:400}
+.verif input:focus{outline:2px solid var(--rd);outline-offset:0}.d{margin-left:auto}
+main{padding:12px 16px}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--head);text-align:left;color:var(--mut);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:hover td{background:var(--hover)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+a{font-weight:600;text-decoration:none}.zd{color:var(--zd)}.jr{color:var(--jira)}
+.js{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;text-transform:uppercase;margin:1px 0}
+.mut{color:var(--mut)}
+.motif{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.m-clos{color:var(--jv-fg);background:var(--jv-bg)}.m-aucun{color:var(--rd);background:color-mix(in oklab,var(--rd) 15%,var(--panel))}.vide{padding:24px;text-align:center;color:var(--mut)}.err{color:var(--err)}
+#auth{max-width:340px;margin:60px auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;display:grid;gap:10px}
+#auth input{width:100%}
+.fond{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px}
+.fen{background:var(--panel);border:1px solid var(--line);border-radius:8px;width:min(720px,100%);max-height:80vh;overflow:auto}
+.fen-t{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--head)}.fen-t h3{margin:0;font-size:14px}.fen-t button{margin-left:auto}
+.bandeau{display:flex;align-items:center;gap:12px;margin:10px 14px;padding:10px 14px;border-radius:6px;border-left:4px solid var(--c);background:color-mix(in oklab,var(--c) 14%,var(--panel))}
+.bandeau b{font-size:15px;color:var(--c)}.bandeau span{font-size:22px;color:var(--c);font-weight:700}
+</style>
+</head>
+<body>
+<form id="auth" hidden>
+  <h1><i></i>Incohérence Zendesk/Jira</h1>
+  <input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username" required>
+  <input id="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+  <button class="pr" type="submit">Se connecter</button>
+  <div id="authMsg" class="err"></div>
+</form>
+<div id="app" hidden>
+  <header>
+    <h1><i></i>Incohérence Zendesk/Jira</h1>
+    <button class="pr" id="go" type="button" title="Lire les tickets en pause N1, N2, CE (tous agents, produit I'Car DMS) et leurs bugs Jira liés">Analyser</button>
+    <label class="verif" title="Vérifier un ticket précis : numéro Zendesk puis Entrée">🔍 Vérifier un ticket<input id="num" type="text" inputmode="numeric" placeholder="N° + Entrée"></label>
+    <span id="info">Cliquer sur « Analyser » pour comparer les tickets en pause (N1, N2, CE, I'Car DMS) avec leurs bugs Jira.</span>
+    <input id="q" type="search" placeholder="Filtrer la liste…" class="d">
+  </header>
+  <main><div class="carte"><table><thead></thead><tbody></tbody></table></div></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const SUPABASE_URL = 'https://xuojhzkdvepjusgxdyky.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1b2poemtkdmVwanVzZ3hkeWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTU0NDAsImV4cCI6MjEwOTg5MTQ0MH0.ePfuW9voxvSwF3e5hCH5TXdKYpP_T3rnMY7a2m5iE_c';
+const ZENDESK = 'https://datafirst.zendesk.com', JIRA = 'https://imawebgroup.atlassian.net';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+// Même règle que le tableau de bord : un bug à l'un de ces statuts est clos
+const CLOS = ['terminé', 'ceased', 'rejeté', 'résolu'].map(norm);
+// Variantes acceptées (03/12) : « Terminé(e) », « Rejetée », « Résolue »… : on ne garde que les lettres et on compare le début
+const bugClos = b => { const s = norm(b.statut).replace(/[^a-z]/g, ''); return CLOS.some(c => s.startsWith(c)); };
+const JC = { new: 'jg', indeterminate: 'jb', done: 'jv' };
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function call(fn, body){
+  const { data, error } = await db.functions.invoke(fn, { body });
+  if (error){
+    let msg = error.message;
+    try { const j = JSON.parse(await error.context.text()); if (j.erreur) msg = j.erreur; } catch(e){}
+    throw new Error(msg);
+  }
+  return data;
+}
+const cles = l => l.map(b => `<a class="jr" href="${JIRA}/browse/${encodeURIComponent(b.cle)}" target="_blank" rel="noopener" title="${esc(b.resume + (b.zd ? ' — lien enregistré dans Zendesk seulement' : ''))}">${esc(b.cle)}</a>${b.zd ? ' <small class="mut" title="Lien enregistré dans Zendesk seulement : champ « Zendesk Ticket IDs » vide dans Jira">(Z)</small>' : ''}`).join('<br>');
+const statuts = l => l.map(b => { const k = JC[b.etat] || 'jg'; return `<span class="js" style="color:var(--${k}-fg);background:var(--${k}-bg)">${esc(b.statut)}</span>`; }).join('<br>');
+
+// ---------- Liens Jira enregistrés côté Zendesk (03/12) ----------
+// Certains bugs sont liés depuis l'application Jira du ticket Zendesk sans que leur champ « Zendesk Ticket IDs » soit
+// rempli : la recherche Jira ne les trouve pas. Pour les tickets qui seraient signalés, on lit donc aussi les liens de
+// Zendesk (zendesk-tableau, action « liens_jira »), puis le statut des bugs ajoutés (jira, action « cles »).
+// Complète lnk (n° ticket → bugs) ; renvoie un avertissement si une partie n'a pas pu être lue.
+const lots = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
+let diagZ = null;
+async function completerParZendesk(lnk, ids){
+  if (!ids.length) return '';
+  const rz = await Promise.all(lots(ids, 100).map(l => call('zendesk-tableau', { action: 'liens_jira', tickets: l })));
+  diagZ = rz; // diagnostic affiché par « Vérifier un ticket »
+  const zl = Object.assign({}, ...rz.map(r => r.liens || {})), nErr = rz.reduce((n, r) => n + Object.keys(r.erreurs || {}).length, 0);
+  const aLire = new Map(); // ticket → références (clé ou id) absentes de la recherche Jira
+  for (const id of ids){
+    const deja = new Set((lnk[id] || []).map(b => b.cle));
+    const refs = (zl[id] || []).map(x => x.cle || x.issue_id).filter(r => r && !deja.has(r));
+    if (refs.length) aLire.set(id, refs);
+  }
+  const refs = [...new Set([...aLire.values()].flat())];
+  const rj = await Promise.all(lots(refs, 100).map(l => call('jira', { action: 'cles', cles: l })));
+  const bugs = Object.assign({}, ...rj.map(r => r.bugs || {}));
+  for (const [id, rs] of aLire){
+    const l = lnk[id] = [...(lnk[id] || [])];
+    for (const r of rs){
+      const b = bugs[String(r).toUpperCase()] || bugs[r];
+      if (b && l.some(x => x.cle === b.cle)) continue;
+      l.push(b ? { ...b, zd: true } : { cle: r, statut: 'Inaccessible', etat: '', zd: true,
+        resume: 'Lié dans Zendesk, mais illisible pour le compte Jira de la fonction (droits sur le projet ?)' });
+    }
+  }
+  return nErr ? nErr + ' ticket(s) dont les liens Zendesk n’ont pas pu être lus' : '';
+}
+// Produit « I'Car DMS », comparé sans majuscules, accents, espaces ni ponctuation
+const estICarDms = t => String(t.produit || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').includes('icardms');
+const signale = (t, j) => j.length ? j.every(bugClos) : t.etat === 'pause_rd';
+
+// ---------- Analyse ----------
+let pauses = null, liens = null, enCours = false, tri = ['age', -1], le = null, avert = '';
+const COLS = [
+  ['id', 'N°', t => `<a class="zd" href="${ZENDESK}/agent/tickets/${t.id}" target="_blank" rel="noopener">${t.id}</a>`],
+  ['motif', 'Motif', t => `<span class="motif ${t.jira.length ? 'm-clos' : 'm-aucun'}">${t.motif}</span>`],
+  ['jiraTxt', 'Bugs', t => t.jira.length ? cles(t.jira) : '<span class="mut">–</span>'],
+  ['statutsTxt', 'Statut Jira', t => statuts(t.jira)],
+  ['sujet', 'Sujet', t => esc(t.sujet)],
+  ['agent', 'Agent', t => esc(t.agent || '–')],
+  ['grp', 'Grp', t => esc(t.grp)],
+  ['statut_perso', 'Statut Zendesk', t => esc(t.statut_perso || 'En pause')],
+  ['age', 'Âge', t => t.age == null ? '–' : t.age + ' j', 'n'],
+];
+function lignes(){
+  return (pauses && pauses.tickets || []).map(t => {
+    const j = liens && liens[String(t.id)] || [];
+    return { ...t, jira: j, jiraTxt: j.map(b => b.cle).join(' '), statutsTxt: j.map(b => b.statut).join(' '), motif: j.length ? 'Bugs tous clos' : 'Aucun bug lié', age: t.age_jours ?? (t.cree_le ? Math.floor((Date.now() - new Date(t.cree_le)) / 864e5) : null),
+      grp: /N1/.test(t.groupe || '') ? 'N1' : /N2/.test(t.groupe || '') ? 'N2' : /^CE\b/.test(t.groupe || '') ? 'CE' : (t.groupe || '') };
+  });
+}
+function dessiner(){
+  $('go').disabled = enCours; $('go').textContent = enCours ? 'Analyse…' : 'Analyser';
+  document.querySelector('thead').innerHTML = '<tr>' + COLS.map(([k, t]) => `<th data-k="${k}">${t}${tri[0] === k ? (tri[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  const tb = document.querySelector('tbody'), vide = m => `<tr><td colspan="${COLS.length}" class="vide">${m}</td></tr>`;
+  if (!pauses){ tb.innerHTML = vide(enCours ? 'Chargement des tickets en pause (N1, N2, CE)…' : 'Cliquer sur « Analyser ».'); return; }
+  if (!liens){ tb.innerHTML = vide(`Lecture des bugs Jira liés aux ${(pauses.tickets || []).length} tickets en pause…`); return; }
+  // Incohérence : tous les bugs liés sont clos (toute pause), ou aucun bug lié alors que le ticket est en pause R&D
+  const P = lignes(), T = P.filter(t => signale(t, t.jira));
+  const q = norm($('q').value);
+  const R = T.filter(t => !q || norm([t.id, t.sujet, t.agent, t.groupe, t.jiraTxt, t.statutsTxt, t.motif, t.statut_perso, t.organisation].join(' ')).includes(q))
+    .sort((a, b) => { const x = a[tri[0]], y = b[tri[0]]; return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'fr')) * tri[1]; });
+  $('info').textContent = `${R.length}${R.length !== T.length ? ' / ' + T.length : ''} incohérence${T.length > 1 ? 's' : ''} sur ${P.length} tickets en pause I'Car DMS` + (pauses.horsProduit ? ` (${pauses.horsProduit} d'autres produits ignorés)` : '') + (le ? ' · ' + le.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '') + (avert ? ' · ⚠ ' + avert : '');
+  tb.innerHTML = R.map(t => '<tr>' + COLS.map(([k, , v, c]) => `<td${c ? ` class="${c}"` : ''}>${v(t)}</td>`).join('') + '</tr>').join('') ||
+    vide(T.length ? 'Aucun ticket pour cette recherche.' : 'Aucune incohérence : aucun ticket en pause dont tous les bugs liés sont clos, ni en pause R&D sans bug lié.');
+}
+async function analyser(){
+  if (enCours) return;
+  enCours = true; pauses = liens = null; avert = ''; dessiner();
+  try {
+    // Produit I'Car DMS seulement (04/12, comme le tableau de bord) : filtré avant les lectures Jira et Zendesk
+    const brut = await call('zendesk-tableau', { action: 'pauses' }), tous = brut.tickets || [];
+    pauses = { ...brut, tickets: tous.filter(estICarDms) }; pauses.horsProduit = tous.length - pauses.tickets.length; dessiner();
+    const ids = (pauses.tickets || []).map(t => String(t.id));
+    const res = await Promise.all(lots(ids, 200).map(l => call('jira', { action: 'zendesk', tickets: l })));
+    const lnk = Object.assign({}, ...res.map(r => r.liens || {}));
+    // Seconde passe : liens enregistrés dans Zendesk, pour les seuls tickets qui seraient signalés
+    const doutes = (pauses.tickets || []).filter(t => signale(t, lnk[String(t.id)] || [])).map(t => String(t.id));
+    $('info').textContent = `Vérification des liens Jira enregistrés dans Zendesk pour ${doutes.length} tickets…`;
+    try { avert = await completerParZendesk(lnk, doutes); }
+    catch (e){ avert = 'liens Zendesk non lus (' + e.message + ') : résultat à confirmer'; }
+    liens = lnk; le = new Date();
+  } catch (e){ pauses = null; enCours = false; dessiner(); $('info').innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  enCours = false; dessiner();
+}
+$('go').addEventListener('click', analyser);
+$('q').addEventListener('input', dessiner);
+document.querySelector('thead').addEventListener('click', e => {
+  const th = e.target.closest('th'); if (!th) return;
+  tri = tri[0] === th.dataset.k ? [tri[0], -tri[1]] : [th.dataset.k, 1]; dessiner();
+});
+
+// ---------- Vérifier un ticket précis ----------
+async function verifier(ticket){
+  ticket = String(ticket || '').trim().replace(/^#/, ''); if (!/^\d+$/.test(ticket)) return;
+  const fond = document.createElement('div'); fond.className = 'fond';
+  fond.innerHTML = `<div class="fen"><div class="fen-t"><h3>Ticket <a class="zd" href="${ZENDESK}/agent/tickets/${ticket}" target="_blank" rel="noopener">#${ticket}</a></h3><button type="button">Fermer</button></div><div class="c"><p class="vide">Lecture des bugs liés…</p></div></div>`;
+  document.body.appendChild(fond);
+  fond.addEventListener('click', e => { if (e.target === fond || e.target.closest('.fen-t button')) fond.remove(); });
+  let bugs;
+  let avertV = ''; diagZ = null;
+  try {
+    const lnk = (await call('jira', { action: 'zendesk', tickets: [ticket] })).liens || {};
+    try { avertV = await completerParZendesk(lnk, [ticket]); } catch (e){ avertV = 'Liens enregistrés dans Zendesk non lus : ' + e.message; }
+    bugs = lnk[ticket] || [];
+  }
+  catch (e){ fond.querySelector('.c').innerHTML = `<p class="vide err">Jira : ${esc(e.message)}</p>`; return; }
+  const t = pauses && (pauses.tickets || []).find(x => String(x.id) === ticket);
+  const ouverts = bugs.filter(b => !bugClos(b)).length, pl = ouverts > 1 ? 's' : '';
+  const rd = t && t.etat === 'pause_rd'; // pause R&D sans bug lié : anormal
+  const [c, ic, titre, det] = !bugs.length ? (rd ? ['var(--warn)', '⚠', 'Pause à lever', 'Ticket en pause R&D lié à aucun bug Jira.']
+      : ['var(--mut)', '–', 'Aucun bug Jira lié', t ? 'Ce ticket n\'est lié à aucun bug (pause hors R&D).' : 'Ce ticket n\'est lié à aucun bug.'])
+    : !ouverts ? ['var(--warn)', '⚠', 'Pause à lever', `Tous les bugs liés (${bugs.length}) sont clos.`]
+    : ['var(--ok)', '✓', 'Pause justifiée', `${ouverts} bug${pl} encore ouvert${pl} sur ${bugs.length}.`];
+  fond.querySelector('.c').innerHTML = (avertV ? `<p class="err" style="padding:0 14px">⚠ ${esc(avertV)}</p>` : '') +
+    `<details style="padding:0 14px 8px"><summary class="mut">Diagnostic : réponse Zendesk (liens Jira)</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(diagZ ? JSON.stringify(diagZ, null, 1) : avertV || 'aucune réponse')}</pre></details>` + `<div class="bandeau" style="--c:${c}"><span>${ic}</span><div><b>${titre}</b><div>${esc(det)}</div></div></div>` +
+    (t ? `<p style="padding:0 14px">${esc(t.sujet)}<br><span class="mut">${esc(t.agent || 'Sans agent')} · ${esc(t.groupe || '')} · ${esc(t.statut_perso || 'En pause')}</span></p>` : '') +
+    (bugs.length ? '<table><thead><tr><th>Bug</th><th>Statut</th><th>Résumé</th></tr></thead><tbody>' +
+      bugs.map(b => `<tr><td>${cles([b])}</td><td>${statuts([b])}</td><td>${esc(b.resume)}</td></tr>`).join('') + '</tbody></table>' : '');
+}
+$('num').addEventListener('keydown', e => { if (e.key === 'Enter'){ verifier(e.target.value); e.target.value = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.fond')?.remove(); });
+
+// ---------- Connexion (même compte que le tableau de bord) ----------
+function montrer(app){ $('app').hidden = !app; $('auth').hidden = app; if (app) dessiner(); }
+$('auth').addEventListener('submit', async e => {
+  e.preventDefault(); $('authMsg').textContent = 'Connexion…';
+  const r = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('mdp').value });
+  if (r.error){ $('authMsg').textContent = r.error.message === 'Invalid login credentials' ? 'Adresse e-mail ou mot de passe incorrect.' : r.error.message; return; }
+  $('authMsg').textContent = ''; montrer(true);
+});
+db.auth.getSession().then(r => montrer(!!r.data.session));
+// Session expirée ou déconnexion (depuis le tableau de bord) : on cache le module et on repropose la connexion
+db.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_OUT' || (!s && ev !== 'INITIAL_SESSION')) { pauses = liens = null; montrer(false); } });
+})();
+</script>
+</body>
+</html>

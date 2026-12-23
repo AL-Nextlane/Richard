@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande de priorité · Support</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;--bg:light-dark(#eef1f6,#0e1014);--panel:light-dark(#fff,#16191f);--ink:light-dark(#101828,#e6e9ef);--mut:light-dark(#5b667a,#8b94a3);--line:light-dark(#e1e5ed,#262b34);--head:light-dark(#f6f8fb,#1b1f26);--hover:light-dark(#f1f5fd,#1d222b);
+--band:light-dark(#0b1f4b,#08090c);--band-mut:light-dark(#b9c6e4,#8b94a3);--zd:#2a6fdb;--err:light-dark(#c0262d,#ff6b6b);--ok:#3fb950;--warn:light-dark(#b45309,#f5a524)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.maquette{background:color-mix(in oklab,var(--warn) 18%,var(--bg));color:var(--ink);text-align:center;font-size:12.5px;padding:6px 12px;border-bottom:1px solid color-mix(in oklab,var(--warn) 45%,transparent)}
+header{background:var(--band);color:#fff;padding:22px 20px 26px}
+header .in{max-width:780px;margin:0 auto;position:relative}
+/* Bouton de langue (22/12) */
+.langue{position:absolute;top:0;right:0;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.langue:hover{background:rgba(255,255,255,.1)}.langue:focus-visible{outline:2px solid #fff;outline-offset:2px}
+header h1{padding-right:110px}
+header h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--band-mut);max-width:60ch}
+main{max-width:780px;margin:-12px auto 40px;padding:0 16px}
+form,.fini{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgb(0 0 0/.06)}
+section{padding:20px 24px;border-top:1px solid var(--line)}
+section:first-child{border-top:0}
+h2{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:15px;font-weight:650}
+h2 .n{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:color-mix(in oklab,var(--zd) 18%,transparent);color:var(--zd);font-size:12px}
+/* Bloc « Vous » encadré : rempli une fois, gardé dans le navigateur */
+section.moi{margin:16px 16px 4px;border:1px solid color-mix(in oklab,var(--zd) 50%,var(--line));border-radius:9px;background:color-mix(in oklab,var(--zd) 5%,var(--panel))}
+section.moi+section{border-top:0}
+.une-fois{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--zd);background:color-mix(in oklab,var(--zd) 14%,transparent);border-radius:999px;padding:2px 9px}
+.resume{display:none;align-items:center;gap:12px;margin-left:32px;padding:9px 12px;border:1px solid var(--line);border-radius:7px;background:var(--head);font-size:13px}
+.resume span{flex:1;min-width:0}
+.moi.connu .resume{display:flex}.moi.connu .grille{display:none}
+.lien{background:none;border:0;padding:0;color:var(--zd);font-weight:600;font-size:13px}
+.lien:hover{text-decoration:underline}
+select:disabled{opacity:.65;cursor:not-allowed}
+.aide{margin:0 0 14px 32px;color:var(--mut);font-size:13px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-left:32px}
+.plein{grid-column:1/-1}
+label.ch{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+label.ch .opt{font-weight:400;color:var(--mut);margin-left:4px}
+label.ch .req{color:var(--err);margin-left:2px}
+input[type=text],input[type=email],input[type=date],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--head);border:1px solid var(--line);border-radius:7px;padding:8px 10px;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:color-mix(in oklab,var(--zd) 55%,var(--line))}
+.erreur input,.erreur select,.erreur textarea,.erreur .choix{border-color:var(--err)}
+.msg{display:none;color:var(--err);font-size:12.5px;margin-top:4px}
+.erreur .msg{display:block}
+.sous{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:4px}
+/* Choix en cartes (motif, source) */
+.choix{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;border:1px solid transparent;border-radius:9px}
+.choix label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--head);cursor:pointer;transition:border-color .15s,background .15s}
+.choix label:hover{background:var(--hover)}
+.choix input{margin:3px 0 0;accent-color:var(--zd)}
+.choix label:has(input:checked){border-color:var(--zd);background:color-mix(in oklab,var(--zd) 10%,var(--panel))}
+.choix b{display:block;font-size:13px;font-weight:600}
+.choix small{display:block;color:var(--mut);font-size:12px;line-height:1.35;margin-top:1px}
+/* Niveau d'urgence */
+.niveaux{display:flex;gap:8px}
+.niveaux label{flex:1;text-align:center;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--head);cursor:pointer;font-weight:600;font-size:13px}
+.niveaux input{position:absolute;opacity:0;pointer-events:none}
+.niveaux label:has(input:checked){border-color:var(--c);background:color-mix(in oklab,var(--c) 14%,var(--panel));color:var(--c)}
+.niveaux label:has(input:focus-visible){box-shadow:0 0 0 3px color-mix(in oklab,var(--zd) 30%,transparent)}
+/* Aperçu du ticket */
+.ticket{display:none;margin-top:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;font-size:13px}
+.ticket.on{display:flex;gap:10px;align-items:center}
+.ticket .id{font-weight:700;color:var(--zd);white-space:nowrap}
+.ticket .s{flex:1;min-width:0}
+.ticket .s span{display:block;color:var(--mut);font-size:12px}
+.ticket .etat{display:inline-block;font-weight:600;color:var(--ok)}
+.ticket.pris{border-style:solid;border-color:color-mix(in oklab,var(--err) 55%,var(--line));background:color-mix(in oklab,var(--err) 5%,var(--panel))}
+.ticket.pris .etat{color:var(--err)}
+.refus{display:none;margin-top:8px;padding:10px 12px;border-radius:8px;font-size:13px;background:color-mix(in oklab,var(--err) 9%,var(--panel));border:1px solid color-mix(in oklab,var(--err) 35%,transparent)}
+.refus.on{display:block}
+.refus b{color:var(--err)}
+.ticket em{font-style:normal;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.pied{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:16px 24px;border-top:1px solid var(--line);background:var(--head);border-radius:0 0 10px 10px}
+.pied .note{color:var(--mut);font-size:12.5px}
+.pied label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);cursor:pointer}
+button{font:inherit;font-weight:600;border-radius:7px;cursor:pointer;padding:9px 18px;border:1px solid transparent}
+.prim{background:var(--zd);color:#fff}
+.prim:hover{filter:brightness(1.1)}
+/* Ticket déjà pris en charge (22/12) : bouton désactivé, raison et agent à contacter à côté */
+.prim:disabled{background:var(--line);color:var(--mut);cursor:not-allowed;filter:none}
+.pied .bloque{display:none;margin-left:auto;color:var(--err);font-size:13px;text-align:right}.pied .bloque b{font-weight:600}
+.pied.pris .note{display:none}.pied.pris .bloque{display:block}
+.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.fini{display:none;padding:36px 28px;text-align:center}
+.fini .rond{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:color-mix(in oklab,var(--ok) 18%,transparent);color:var(--ok);font-size:26px}
+.fini h2{justify-content:center;font-size:18px}
+.fini p{color:var(--mut);max-width:52ch;margin:6px auto 18px}
+/* Page réelle (22/12) : champ piège invisible, erreurs d'envoi, attente */
+.piege{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.pied .err-envoi{display:none;margin-left:auto;color:var(--err);font-size:13px;text-align:right}.pied .err-envoi.on{display:block}
+.pied.pris .err-envoi{display:none}
+.prim[aria-busy=true]{opacity:.7;cursor:progress}
+.prim[aria-busy=true]::after{content:"";display:inline-block;width:11px;height:11px;margin-left:8px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:tourne .7s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.ticket.attente .etat{color:var(--mut)}
+.fini.ko .rond{background:color-mix(in oklab,var(--err) 16%,transparent);color:var(--err)}
+.recap{text-align:left;max-width:460px;margin:0 auto 22px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.recap div{display:flex;gap:12px;padding:7px 12px;border-top:1px solid var(--line);font-size:13px}
+.recap div:first-child{border-top:0}
+.recap dt{width:110px;flex:none;color:var(--mut)}
+.recap dd{margin:0;min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.grille{grid-template-columns:1fr;margin-left:0}.aide{margin-left:0}section{padding:18px 16px}.pied{flex-direction:column;align-items:stretch}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <button type="button" class="langue" id="langue" lang="en">English</button>
+  <h1>Demander la priorisation d'un ticket</h1>
+  <p>Un client attend une réponse urgente ? Signalez-nous le ticket et expliquez pourquoi. L'équipe support étudie chaque demande et vous tient informé.</p>
+</div></header>
+
+<main>
+<form id="f" novalidate>
+  <div class="piege" aria-hidden="true"><label>Site web<input type="text" id="site" name="site" tabindex="-1" autocomplete="off"></label></div>
+  <section class="moi" id="moi">
+    <h2><span class="n">1</span>Vous<span class="une-fois">À remplir la première fois seulement</span></h2>
+    <p class="aide">Vos coordonnées sont gardées dans ce navigateur : vous n'aurez pas à les ressaisir lors de vos prochaines demandes.</p>
+    <div class="resume" id="resume"><span id="resume-t"></span><button type="button" class="lien" id="modifier">Modifier</button></div>
+    <div class="grille">
+      <div data-ch="nom"><label class="ch" for="nom">Nom et prénom<span class="req">*</span></label><input type="text" id="nom" autocomplete="name"><div class="msg">Indiquez votre nom.</div></div>
+      <div data-ch="email"><label class="ch" for="email">E-mail professionnel<span class="req">*</span></label><input type="email" id="email" autocomplete="email" placeholder="prenom.nom@entreprise.com"><div class="msg" id="msg-email">Adresse e-mail invalide.</div></div>
+      <div data-ch="role"><label class="ch" for="role">Fonction<span class="req">*</span></label>
+        <select id="role"><option value="">Choisir…</option><option>Commercial</option><option>CSM / Customer Success</option><option>Account manager</option><option>Chef de projet / déploiement</option><option>Direction</option><option>Autre</option></select><div class="msg">Choisissez votre fonction.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Le ticket</h2>
+    <p class="aide">Le numéro Zendesk, ou le lien du ticket copié depuis Zendesk.</p>
+    <div class="grille">
+      <div><label class="ch" for="produit">Produit</label>
+        <select id="produit" disabled title="Seul produit concerné pour l'instant"><option>I'CAR DMS</option></select></div>
+      <div class="plein" data-ch="ticket"><label class="ch" for="ticket">Numéro ou lien du ticket<span class="req">*</span></label>
+        <input type="text" id="ticket" inputmode="numeric" placeholder="Ex. : 123456 ou https://…zendesk.com/agent/tickets/123456">
+        <div class="msg" id="msg-ticket">Numéro de ticket introuvable dans ce champ.</div>
+        <div class="ticket" id="apercu" aria-live="polite"><span class="id"></span><span class="s"><b id="t-client">Ticket Zendesk</b><span class="etat" id="etat"></span></span></div>
+        <div class="refus" id="refus"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Pourquoi le prioriser ?</h2>
+    <p class="aide">Ce qui justifie de passer ce ticket avant les autres.</p>
+    <div class="grille">
+      <div class="plein" data-ch="motif"><label class="ch">Motif principal<span class="req">*</span></label>
+        <div class="choix">
+          <label><input type="radio" name="motif" value="Activité bloquée"><span><b>Activité bloquée</b><small>Le client ne peut plus travailler (vente, atelier, facturation…)</small></span></label>
+          <label><input type="radio" name="motif" value="Risque de perte du client"><span><b>Risque de perte du client</b><small>Résiliation évoquée, forte insatisfaction</small></span></label>
+          <label><input type="radio" name="motif" value="Vente ou renouvellement en cours"><span><b>Vente ou renouvellement en cours</b><small>Signature, extension ou renouvellement en jeu</small></span></label>
+          <label><input type="radio" name="motif" value="Escalade côté client"><span><b>Escalade côté client</b><small>Direction du client ou du groupe impliquée</small></span></label>
+          <label><input type="radio" name="motif" value="Date butoir"><span><b>Date butoir</b><small>Clôture, échéance légale, mise en service…</small></span></label>
+          <label><input type="radio" name="motif" value="Autre"><span><b>Autre</b><small>À préciser ci-dessous</small></span></label>
+        </div><div class="msg">Choisissez un motif.</div></div>
+      <div data-ch="urgence"><label class="ch">Urgence<span class="req">*</span></label>
+        <div class="niveaux">
+          <label style="--c:var(--warn)"><input type="radio" name="urgence" value="Haute">Haute</label>
+          <label style="--c:var(--err)"><input type="radio" name="urgence" value="Critique">Critique</label>
+        </div><div class="msg">Indiquez l'urgence.</div></div>
+      <div><label class="ch" for="impact">Étendue<span class="opt">facultatif</span></label>
+        <select id="impact"><option value="">Non précisé</option><option>Un utilisateur</option><option>Un site</option><option>Plusieurs sites</option><option>Tout le client / groupe</option></select></div>
+      <div class="plein" data-ch="pourquoi"><label class="ch" for="pourquoi">Expliquez la situation<span class="req">*</span></label>
+        <textarea id="pourquoi" maxlength="1000" placeholder="Contexte, conséquences pour le client, ce qui a déjà été tenté…"></textarea>
+        <div class="sous"><span></span><span id="cpt">0 / 1000</span></div>
+        <div class="msg">Expliquez la situation, s'il vous plaît.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>D'où vient la demande ?</h2>
+    <p class="aide">Qui a exprimé ce besoin de priorité.</p>
+    <div class="grille">
+      <div class="plein" data-ch="source"><div class="choix">
+          <label><input type="radio" name="source" value="Le client"><span><b>Le client</b><small>Il vous a contacté directement</small></span></label>
+          <label><input type="radio" name="source" value="Moi-même"><span><b>Moi-même</b><small>J'ai constaté le problème chez le client</small></span></label>
+          <label><input type="radio" name="source" value="Direction interne"><span><b>Direction interne</b><small>Management, direction commerciale…</small></span></label>
+          <label><input type="radio" name="source" value="Constructeur ou partenaire"><span><b>Constructeur ou partenaire</b><small>Marque, éditeur tiers</small></span></label>
+        </div><div class="msg">Indiquez l'origine de la demande.</div></div>
+      <div><label class="ch" for="contact">Contact chez le client<span class="opt">facultatif</span></label><input type="text" id="contact" placeholder="Nom et fonction"></div>
+      <div><label class="ch" for="canal">Reçue par<span class="opt">facultatif</span></label>
+        <select id="canal"><option value="">Non précisé</option><option>Téléphone</option><option>E-mail</option><option>Teams / visio</option><option>Rendez-vous</option></select></div>
+    </div>
+  </section>
+
+  <div class="pied" id="pied">
+    <span class="note">Les champs marqués <span style="color:var(--err)">*</span> sont obligatoires.</span>
+    <span class="bloque" id="bloque" role="status"></span>
+    <span class="err-envoi" id="err-envoi" role="alert"></span>
+    <button type="submit" class="prim" id="envoyer">Envoyer la demande</button>
+  </div>
+</form>
+
+<div class="fini" id="fini">
+  <div class="rond" id="fini-rond">✉</div>
+  <h2 id="fini-t">Vérifiez votre boîte mail</h2>
+  <p id="fini-p">Nous vous avons envoyé un e-mail pour confirmer la demande. Elle ne sera transmise à l'équipe support qu'après votre clic sur le lien (valable 24 heures).</p>
+  <dl class="recap" id="recap"></dl>
+  <button class="sec" id="autre">Faire une autre demande</button>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// Fonction Supabase zendesk-tableau (actions « demande_… », ouvertes sans connexion). Clé « anon » publique par nature,
+// la même que celle du tableau de bord : elle ne donne accès à aucune donnée (contrôles dans la fonction).
+const SUPABASE_URL = 'https://xuojhzkdvepjusgxdyky.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1b2poemtkdmVwanVzZ3hkeWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTU0NDAsImV4cCI6MjEwOTg5MTQ0MH0.ePfuW9voxvSwF3e5hCH5TXdKYpP_T3rnMY7a2m5iE_c';
+// Langue (22/12) : français par défaut, anglais au clic sur le bouton du bandeau, choix gardé dans le navigateur.
+// Le texte de la page est en français dans le HTML ; EN = traduction de chaque texte. Les valeurs envoyées restent en français.
+const EN = {"Demande de priorité · Support":"Priority request · Support",
+  "Maquette — rien n'est envoyé. Les données du ticket affichées sont des exemples : un numéro finissant par un chiffre pair = non pris en charge, impair = déjà pris en charge.":"Mock-up — nothing is sent. The ticket data shown are examples: a number ending in an even digit = not yet handled, odd = already being handled.",
+  "Demander la priorisation d'un ticket":"Request ticket prioritization",
+  "Un client attend une réponse urgente ? Signalez-nous le ticket et expliquez pourquoi. L'équipe support étudie chaque demande et vous tient informé.":"A customer is waiting for an urgent answer? Tell us which ticket and explain why. The support team reviews every request and keeps you informed.",
+  "Vous":"You",
+  "À remplir la première fois seulement":"First time only",
+  "Vos coordonnées sont gardées dans ce navigateur : vous n'aurez pas à les ressaisir lors de vos prochaines demandes.":"Your details are kept in this browser: you won't have to enter them again for your next requests.",
+  "Modifier":"Edit",
+  "Nom et prénom":"Full name",
+  "Indiquez votre nom.":"Enter your name.",
+  "E-mail professionnel":"Work e-mail",
+  "Adresse e-mail invalide.":"Invalid e-mail address.",
+  "Fonction":"Role",
+  "Choisir…":"Choose…",
+  "Commercial":"Sales",
+  "Chef de projet / déploiement":"Project / deployment manager",
+  "Direction":"Management",
+  "Autre":"Other",
+  "Choisissez votre fonction.":"Choose your role.",
+  "Le ticket":"The ticket",
+  "Le numéro Zendesk, ou le lien du ticket copié depuis Zendesk.":"The Zendesk number, or the ticket link copied from Zendesk.",
+  "Produit":"Product",
+  "Numéro ou lien du ticket":"Ticket number or link",
+  "Numéro de ticket introuvable dans ce champ.":"No ticket number found in this field.",
+  "Sujet du ticket (exemple)":"Ticket subject (example)",
+  "Client exemple · ouvert depuis 3 j ·":"Example customer · open for 3 days ·",
+  "aperçu":"preview",
+  "Ce ticket est déjà pris en charge par le support.":"This ticket is already being handled by support.",
+  "Une demande de priorité serait refusée : il est déjà en cours de traitement. Pour un point d'avancement, contactez directement":"A priority request would be rejected: it is already being worked on. For a progress update, contact",
+  "Pourquoi le prioriser ?":"Why prioritize it?",
+  "Ce qui justifie de passer ce ticket avant les autres.":"What justifies handling this ticket before others.",
+  "Motif principal":"Main reason",
+  "Activité bloquée":"Business blocked",
+  "Le client ne peut plus travailler (vente, atelier, facturation…)":"The customer can no longer work (sales, workshop, invoicing…)",
+  "Risque de perte du client":"Risk of losing the customer",
+  "Résiliation évoquée, forte insatisfaction":"Cancellation mentioned, strong dissatisfaction",
+  "Vente ou renouvellement en cours":"Sale or renewal in progress",
+  "Signature, extension ou renouvellement en jeu":"Signature, extension or renewal at stake",
+  "Escalade côté client":"Customer escalation",
+  "Direction du client ou du groupe impliquée":"Customer or group management involved",
+  "Date butoir":"Deadline",
+  "Clôture, échéance légale, mise en service…":"Closing, legal deadline, go-live…",
+  "À préciser ci-dessous":"Specify below",
+  "Choisissez un motif.":"Choose a reason.",
+  "Urgence":"Urgency",
+  "Haute":"High",
+  "Critique":"Critical",
+  "Indiquez l'urgence.":"Indicate the urgency.",
+  "Étendue":"Scope",
+  "facultatif":"optional",
+  "Non précisé":"Not specified",
+  "Un utilisateur":"One user",
+  "Un site":"One site",
+  "Plusieurs sites":"Several sites",
+  "Tout le client / groupe":"Whole customer / group",
+  "Expliquez la situation":"Describe the situation",
+  "Expliquez la situation, s'il vous plaît.":"Please describe the situation.",
+  "D'où vient la demande ?":"Where does the request come from?",
+  "Qui a exprimé ce besoin de priorité.":"Who expressed this need for priority.",
+  "Le client":"The customer",
+  "Il vous a contacté directement":"They contacted you directly",
+  "Moi-même":"Myself",
+  "J'ai constaté le problème chez le client":"I noticed the issue at the customer's",
+  "Direction interne":"Internal management",
+  "Management, direction commerciale…":"Management, sales leadership…",
+  "Constructeur ou partenaire":"Manufacturer or partner",
+  "Marque, éditeur tiers":"Brand, third-party vendor",
+  "Indiquez l'origine de la demande.":"Indicate where the request comes from.",
+  "Contact chez le client":"Customer contact",
+  "Reçue par":"Received by",
+  "Téléphone":"Phone",
+  "Teams / visio":"Teams / video call",
+  "Rendez-vous":"Meeting",
+  "Les champs marqués":"Fields marked",
+  "sont obligatoires.":"are required.",
+  "Ce ticket est déjà pris en charge. Contactez":"This ticket is already being handled. Contact",
+  "Envoyer la demande":"Send request",
+  "Demande envoyée":"Request sent",
+  "L'équipe support va l'étudier. Si elle est retenue, le ticket passe en priorité ; sinon, nous revenons vers vous avec la raison.":"The support team will review it. If it is accepted, the ticket becomes a priority; otherwise, we will get back to you with the reason.",
+  "Faire une autre demande":"Make another request",
+  "prenom.nom@entreprise.com":"firstname.lastname@company.com",
+  "Seul produit concerné pour l'instant":"Only product covered for now",
+  "Ex. : 123456 ou https://…zendesk.com/agent/tickets/123456":"E.g. 123456 or https://…zendesk.com/agent/tickets/123456",
+  "Contexte, conséquences pour le client, ce qui a déjà été tenté…":"Context, consequences for the customer, what has already been tried…",
+  "Nom et fonction":"Name and role",
+  "pris en charge par":"handled by",
+  "non pris en charge":"not yet handled",
+  "Agent exemple":"Example agent",
+  "Ticket déjà pris en charge : la demande ne peut pas être envoyée.":"Ticket already being handled: the request cannot be sent.",
+  "Motif":"Reason",
+  "Demandé par":"Requested by",
+  "Vérification dans Zendesk…":"Checking in Zendesk…",
+  "État non vérifié":"Status not checked",
+  "un agent":"an agent",
+  "résolu":"solved",
+  "introuvable dans Zendesk":"not found in Zendesk",
+  "déjà prioritaire":"already a priority",
+  "l'agent en charge":"the assigned agent",
+  "Ce ticket est déjà résolu.":"This ticket is already solved.",
+  "Si le problème persiste, demandez au client de répondre au ticket ou d'en ouvrir un nouveau.":"If the issue persists, ask the customer to reply to the ticket or open a new one.",
+  "Ticket introuvable dans Zendesk.":"Ticket not found in Zendesk.",
+  "Vérifiez le numéro.":"Check the number.",
+  "Ce ticket est déjà prioritaire.":"This ticket is already a priority.",
+  "Inutile de faire une demande.":"No need to make a request.",
+  "Ticket non disponible pour une demande.":"This ticket cannot be requested.",
+  "Seules les adresses e-mail de l'entreprise sont acceptées.":"Only company e-mail addresses are accepted.",
+  "Ticket Zendesk":"Zendesk ticket",
+  "Vérifiez votre boîte mail":"Check your inbox",
+  "Nous vous avons envoyé un e-mail pour confirmer la demande. Elle ne sera transmise à l'équipe support qu'après votre clic sur le lien (valable 24 heures).":"We have sent you an e-mail to confirm the request. It will only be passed on to the support team once you click the link (valid for 24 hours).",
+  "Confirmation en cours…":"Confirming…",
+  "Demande confirmée":"Request confirmed",
+  "Votre demande pour le ticket {n} a été transmise à l'équipe support. Vous recevrez sa décision par e-mail.":"Your request for ticket {n} has been passed on to the support team. You will receive their decision by e-mail.",
+  "Lien expiré ou déjà utilisé":"Link expired or already used",
+  "Si vous n'avez pas encore confirmé, refaites la demande : le lien n'est valable que 24 heures.":"If you have not confirmed yet, please make the request again: the link is only valid for 24 hours.",
+  "Confirmation impossible":"Confirmation failed",
+  "Une demande est déjà en cours pour ce ticket.":"A request is already in progress for this ticket.",
+  "Trop de demandes envoyées depuis cette adresse. Réessayez dans une heure.":"Too many requests from this address. Please try again in an hour.",
+  "Trop de requêtes, réessayez dans une minute.":"Too many requests, please try again in a minute.",
+  "L'e-mail de confirmation n'a pas pu être envoyé. Réessayez plus tard.":"The confirmation e-mail could not be sent. Please try again later.",
+  "Ce lien a expiré ou a déjà été utilisé.":"This link has expired or has already been used.",
+  "Envoi impossible. Réessayez dans un instant.":"Could not send. Please try again in a moment.",
+  "Envoi…":"Sending…",
+  "Site web":"Website",
+  "Demande transmise":"Request sent",
+  "Votre demande a été transmise à l'équipe support, qui va l'étudier.":"Your request has been passed on to the support team, who will review it."};
+let langue = 'fr';
+try { if (localStorage.getItem('prio:langue') === 'en') langue = 'en'; } catch {}
+const t = s => langue === 'en' && EN[s] || s;
+const DYN = '#etat,#refus,#bloque,#err-envoi,#resume-t,#recap,#msg-ticket,#msg-email,#cpt,#langue,#fini-rond,#fini-t,#fini-p,script,style'; // remplis par le script
+const ORIG = new WeakMap();
+function traduirePage(){
+  document.documentElement.lang = langue;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest(DYN) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n; (n = w.nextNode());){
+    if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
+    const fr = ORIG.get(n), k = fr.trim();
+    n.nodeValue = k ? fr.replace(k, t(k)) : fr;
+  }
+  document.querySelectorAll('[placeholder],[title]').forEach(e => ['placeholder', 'title'].forEach(a => {
+    if (!e.hasAttribute(a)) return;
+    if (!e.dataset['fr' + a]) e.dataset['fr' + a] = e.getAttribute(a);
+    e.setAttribute(a, t(e.dataset['fr' + a]));
+  }));
+  if (!ORIG.has(document)) ORIG.set(document, document.title);
+  document.title = t(ORIG.get(document));
+  $('langue').textContent = langue === 'en' ? 'Français' : 'English';
+  $('langue').lang = langue === 'en' ? 'fr' : 'en';
+  // Parties remplies par le script : refaites dans la nouvelle langue
+  $('msg-ticket').textContent = t(msgTicket); $('msg-email').textContent = t(msgEmail);
+  if ($('moi').classList.contains('connu')) resumeMoi();
+  afficherTicket(); recap(); afficherFini(finiEtat);
+  if (errEnvoi) $('err-envoi').textContent = t(errEnvoi);
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
+// Numéro du ticket : nombre seul, ou extrait d'un lien Zendesk (…/tickets/123456)
+const numTicket = s => { const m = String(s).match(/tickets\/(\d+)/) || String(s).trim().match(/^#?(\d{3,})$/); return m ? m[1] : ''; };
+
+// Coordonnées gardées dans le navigateur : remplies une fois, puis affichées en résumé avec « Modifier »
+const MOI = ['nom','email','role'];
+function resumeMoi(){
+  const v = k => $(k).value.trim();
+  $('resume-t').innerHTML = `<b>${esc(v('nom'))}</b> · ${esc(t(v('role')))} · ${esc(v('email'))}`;
+  $('moi').classList.add('connu');
+}
+try { const c = JSON.parse(localStorage.getItem('prio:moi') || 'null'); if (c && c.nom && c.email) { MOI.forEach(k => $(k).value = c[k] || ''); resumeMoi(); } } catch {}
+$('modifier').addEventListener('click', () => { $('moi').classList.remove('connu'); $('nom').focus(); });
+
+// Appel de la fonction ; en cas de refus, l'erreur porte le code renvoyé (champ, pris, limite…)
+async function appeler(corps){
+  let r;
+  try {
+    r = await fetch(SUPABASE_URL + '/functions/v1/zendesk-tableau', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY },
+      body: JSON.stringify(corps) });
+  } catch { throw Object.assign(new Error('Envoi impossible. Réessayez dans un instant.'), { code: 'reseau' }); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.erreur || 'Envoi impossible. Réessayez dans un instant.'), { code: j.code || '', agent: j.agent || '' });
+  return j;
+}
+
+// État du ticket lu dans Zendesk (libre, pris, résolu, introuvable, déjà prioritaire), 0,4 s après la frappe.
+// Pas de sujet (la page est ouverte à toute l'entreprise) ; nom du client par son groupe grp_c (23/12).
+let etatT = { n: '', etat: null, charge: false, erreur: '' }, seqT = 0, minuteur = null;
+$('ticket').addEventListener('input', () => {
+  const n = numTicket($('ticket').value);
+  if (n === etatT.n) return;
+  etatT = { n, etat: null, charge: !!n, erreur: '' }; afficherTicket();
+  clearTimeout(minuteur);
+  if (!n) return;
+  const s = ++seqT;
+  minuteur = setTimeout(async () => {
+    try { const e = await appeler({ action: 'demande_ticket', ticket: n }); if (s === seqT) etatT = { n, etat: e, charge: false, erreur: '' }; }
+    catch (e) { if (s === seqT) etatT = { n, etat: null, charge: false, erreur: e.message }; }
+    if (s === seqT) afficherTicket();
+  }, 400);
+});
+// Raison qui empêche l'envoi ('' = ticket libre, ou état pas encore connu : la fonction revérifie à l'envoi)
+function blocage(){
+  const e = etatT.etat;
+  if (!e) return '';
+  return !e.existe ? 'introuvable' : e.ferme ? 'ferme' : e.pris ? 'pris' : e.prioritaire ? 'prioritaire' : '';
+}
+function afficherTicket(){
+  const a = $('apercu'), n = etatT.n, b = blocage(), e = etatT.etat, agent = (e && e.agent) || t("l'agent en charge");
+  a.classList.toggle('on', !!n); a.classList.toggle('pris', !!b); a.classList.toggle('attente', etatT.charge || !!etatT.erreur);
+  a.querySelector('.id').textContent = n ? '#' + n : '';
+  // Nom du client à la place de « Ticket Zendesk » quand il est connu
+  $('t-client').textContent = e && e.existe && e.client ? e.client : t('Ticket Zendesk');
+  $('etat').textContent = etatT.charge ? t('Vérification dans Zendesk…') : etatT.erreur ? t('État non vérifié') : !e ? '' :
+    b === 'pris' ? t('pris en charge par') + ' ' + (e.agent || t('un agent')) : b === 'ferme' ? t('résolu') :
+    b === 'introuvable' ? t('introuvable dans Zendesk') : b === 'prioritaire' ? t('déjà prioritaire') : t('Non pris en charge');
+  const R = {
+    pris: `<b>${esc(t('Ce ticket est déjà pris en charge par le support.'))}</b> ${esc(t("Une demande de priorité serait refusée : il est déjà en cours de traitement. Pour un point d'avancement, contactez directement"))} ${esc(agent)}.`,
+    ferme: `<b>${esc(t('Ce ticket est déjà résolu.'))}</b> ${esc(t("Si le problème persiste, demandez au client de répondre au ticket ou d'en ouvrir un nouveau."))}`,
+    introuvable: `<b>${esc(t('Ticket introuvable dans Zendesk.'))}</b> ${esc(t('Vérifiez le numéro.'))}`,
+    prioritaire: `<b>${esc(t('Ce ticket est déjà prioritaire.'))}</b> ${esc(t('Inutile de faire une demande.'))}` };
+  $('refus').innerHTML = R[b] || ''; $('refus').classList.toggle('on', !!b);
+  // Envoi impossible : bouton désactivé, raison (et agent à contacter) à côté
+  $('bloque').innerHTML = b === 'pris' ? `${esc(t('Ce ticket est déjà pris en charge. Contactez'))} <b>${esc(agent)}</b>.`
+    : esc(t({ ferme: 'Ce ticket est déjà résolu.', introuvable: 'Ticket introuvable dans Zendesk.', prioritaire: 'Ce ticket est déjà prioritaire.' }[b] || ''));
+  $('pied').classList.toggle('pris', !!b); $('envoyer').disabled = !!b;
+}
+
+// Récapitulatif après envoi, dans la langue affichée (les valeurs enregistrées restent en français)
+let dernier = null, msgTicket = 'Numéro de ticket introuvable dans ce champ.', msgEmail = 'Adresse e-mail invalide.', errEnvoi = '';
+function recap(){
+  const d = dernier;
+  if (!d){ $('recap').innerHTML = ''; return; }
+  const lignes = [['Ticket', '#' + d.ticket + (d.client ? ' · ' + d.client : '') + ' · ' + d.produit], ['Motif', t(d.motif)], ['Urgence', t(d.urgence)], ['Source', t(d.source) + (d.contact ? ' · ' + d.contact : '')],
+    ['Demandé par', d.nom + ' (' + t(d.role) + ')']].filter(l => l[1]);
+  $('recap').innerHTML = lignes.map(([k, v]) => `<div><dt>${esc(t(k))}</dt><dd>${esc(v)}</dd></div>`).join('');
+}
+// Écran final : e-mail envoyé, confirmation en cours / faite, lien expiré, erreur
+let finiEtat = '', ticketConfirme = '', erreurConf = '';
+function afficherFini(k){
+  finiEtat = k;
+  if (!k) return;
+  const F = {
+    mail: ['✉', 'Vérifiez votre boîte mail', "Nous vous avons envoyé un e-mail pour confirmer la demande. Elle ne sera transmise à l'équipe support qu'après votre clic sur le lien (valable 24 heures)."],
+    transmise: ['✓', 'Demande transmise', "Votre demande a été transmise à l'équipe support, qui va l'étudier."],
+    confirmation: ['…', 'Confirmation en cours…', ''],
+    confirmee: ['✓', 'Demande confirmée', t("Votre demande pour le ticket {n} a été transmise à l'équipe support. Vous recevrez sa décision par e-mail.").replace('{n}', '#' + ticketConfirme)],
+    expire: ['!', 'Lien expiré ou déjà utilisé', "Si vous n'avez pas encore confirmé, refaites la demande : le lien n'est valable que 24 heures."],
+    erreur: ['!', 'Confirmation impossible', erreurConf] }[k];
+  $('fini').classList.toggle('ko', k === 'expire' || k === 'erreur');
+  $('fini-rond').textContent = F[0]; $('fini-t').textContent = t(F[1]); $('fini-p').textContent = t(F[2]);
+  $('fini-p').hidden = !F[2]; $('recap').hidden = k !== 'mail' && k !== 'transmise'; $('autre').hidden = k === 'confirmation';
+  $('f').style.display = 'none'; $('fini').style.display = 'block';
+}
+$('pourquoi').addEventListener('input', () => { $('cpt').textContent = $('pourquoi').value.length + ' / 1000'; });
+document.addEventListener('change', e => { const c = e.target.closest('[data-ch]'); if (c) c.classList.remove('erreur'); });
+document.addEventListener('input', e => { const c = e.target.closest('[data-ch]'); if (c) c.classList.remove('erreur'); if (e.target.id === 'email'){ msgEmail = 'Adresse e-mail invalide.'; $('msg-email').textContent = t(msgEmail); } });
+
+function marquer(k){
+  const c = document.querySelector(`[data-ch="${k}"]`);
+  if (!c) return;
+  c.classList.add('erreur');
+  if (c.closest('#moi')) $('moi').classList.remove('connu'); // erreur dans le résumé replié : on rouvre
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' }); (c.querySelector('input,select,textarea') || {}).focus?.();
+}
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('envoyer').getAttribute('aria-busy') === 'true') return;
+  const d = { nom: $('nom').value.trim(), email: $('email').value.trim(), role: $('role').value,
+    produit: $('produit').value, ticket: numTicket($('ticket').value), motif: val('motif'), urgence: val('urgence'), impact: $('impact').value,
+    pourquoi: $('pourquoi').value.trim(), source: val('source'), contact: $('contact').value.trim(), canal: $('canal').value };
+  const ko = { nom: !d.nom, email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email), role: !d.role, ticket: !d.ticket || !!blocage(),
+    motif: !d.motif, urgence: !d.urgence, pourquoi: !d.pourquoi, source: !d.source };
+  msgTicket = d.ticket ? 'Ticket non disponible pour une demande.' : 'Numéro de ticket introuvable dans ce champ.'; $('msg-ticket').textContent = t(msgTicket);
+  let premier = null;
+  for (const [k, mal] of Object.entries(ko)) { document.querySelector(`[data-ch="${k}"]`).classList.toggle('erreur', mal); if (mal && !premier) premier = k; }
+  if (premier) { marquer(premier); return; }
+
+  errEnvoi = ''; $('err-envoi').classList.remove('on');
+  const bt = $('envoyer');
+  bt.setAttribute('aria-busy', 'true');
+  let rep;
+  try {
+    rep = await appeler({ action: 'demande_envoyer', nom: d.nom, email: d.email, fonction: d.role, langue, ticket: d.ticket, motif: d.motif,
+      urgence: d.urgence, etendue: d.impact, pourquoi: d.pourquoi, source: d.source, contact: d.contact, canal: d.canal, site: $('site').value });
+  } catch (err) {
+    const champ = { nom: 'nom', email: 'email', domaine: 'email', fonction: 'role', motif: 'motif', urgence: 'urgence', pourquoi: 'pourquoi', source: 'source', ticket: 'ticket' }[err.code];
+    if (['pris', 'ferme', 'introuvable', 'prioritaire'].includes(err.code)){
+      // Le ticket a changé depuis la vérification : on affiche son nouvel état
+      etatT = { n: d.ticket, etat: { existe: err.code !== 'introuvable', ferme: err.code === 'ferme', pris: err.code === 'pris', agent: err.agent, prioritaire: err.code === 'prioritaire' }, charge: false, erreur: '' };
+      afficherTicket(); marquer('ticket');
+    } else if (champ){
+      if (err.code === 'domaine'){ msgEmail = "Seules les adresses e-mail de l'entreprise sont acceptées."; $('msg-email').textContent = t(msgEmail); }
+      marquer(champ);
+    } else { errEnvoi = err.message; $('err-envoi').textContent = t(errEnvoi); $('err-envoi').classList.add('on'); }
+    return;
+  } finally { bt.removeAttribute('aria-busy'); }
+
+  try { localStorage.setItem('prio:moi', JSON.stringify({ nom: d.nom, email: d.email, role: d.role })); } catch {}
+  resumeMoi();
+  // Nom du client (lu avec l'état du ticket) repris dans le récapitulatif
+  dernier = { ...d, client: etatT.etat && etatT.n === d.ticket ? etatT.etat.client || '' : '' }; recap();
+  afficherFini(rep && rep.transmise ? 'transmise' : 'mail'); // « transmise » : e-mails désactivés côté serveur
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// Options sans valeur : la valeur reste le texte français, même quand l'option s'affiche en anglais
+document.querySelectorAll('option:not([value])').forEach(o => o.value = o.textContent);
+$('langue').addEventListener('click', () => {
+  langue = langue === 'en' ? 'fr' : 'en';
+  try { localStorage.setItem('prio:langue', langue); } catch {}
+  traduirePage();
+});
+traduirePage();
+
+$('autre').addEventListener('click', () => {
+  const garde = MOI.map(k => [k, $(k).value]);
+  $('f').reset(); garde.forEach(([k, v]) => $(k).value = v);
+  etatT = { n: '', etat: null, charge: false, erreur: '' }; afficherTicket(); $('cpt').textContent = '0 / 1000';
+  errEnvoi = ''; $('err-envoi').classList.remove('on'); dernier = null; finiEtat = '';
+  $('fini').style.display = 'none'; $('f').style.display = '';
+});
+
+// Lien de l'e-mail de confirmation (…?confirmer=jeton) : la demande est transmise à l'équipe support
+const jetonConf = new URLSearchParams(location.search).get('confirmer');
+if (jetonConf){
+  history.replaceState(null, '', location.pathname); // le jeton ne reste ni dans la barre d'adresse ni dans l'historique
+  $('f').style.display = 'none'; afficherFini('confirmation');
+  appeler({ action: 'demande_confirmer', jeton: jetonConf })
+    .then(rep => {
+      ticketConfirme = rep.ticket;
+      // Lien ouvert sur un autre poste : la page prend la langue de la demande
+      let choisie = null; try { choisie = localStorage.getItem('prio:langue'); } catch {}
+      if (!choisie && rep.langue && rep.langue !== langue){ langue = rep.langue; traduirePage(); }
+      afficherFini('confirmee');
+    })
+    .catch(e => { erreurConf = e.message; afficherFini(e.code === 'expire' ? 'expire' : 'erreur'); });
+}
+</script>
+</body>
+</html>

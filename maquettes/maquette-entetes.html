@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes : en-têtes des modules</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Maquette seule (21/12) : 3 en-têtes de module, tickets inventés. Mêmes couleurs que le tableau de bord. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1014;--panel:#16191f;--ink:#e6e9ef;--mut:#8b94a3;--line:#262b34;--head:#1b1f26;--hover:#1d222b}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f3f5;--panel:#fff;--ink:#111827;--mut:#5f6b7a;--line:#e3e6eb;--head:#f7f8fa;--hover:#f0f5fe}
+:root{--zd:#2a6fdb;--jira:#e0115f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 "Red Hat Text",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+.haut{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.haut h1{margin:0;font:700 16px "Red Hat Display",sans-serif}
+.haut button{margin-left:auto;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--head);cursor:pointer}
+.var{padding:18px 16px 8px;max-width:1140px}
+.var>h2{margin:0;font-size:15px}.var>p{margin:2px 0 10px;color:var(--mut);max-width:85ch}
+.grille{display:grid;grid-template-columns:490px minmax(490px,1fr);gap:8px}
+@media (max-width:1040px){.grille{grid-template-columns:490px}}
+
+/* Commun */
+.p{--mc:var(--zd);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.p.j{--mc:var(--jira)}
+.ph{display:flex;align-items:center;gap:8px}
+.ph h3{flex:none;margin:0;font-size:13px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.nb{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.o{display:inline-flex;flex:none}
+.o button{width:28px;height:24px;display:grid;place-items:center;border:0;background:none;color:var(--mut);padding:0;cursor:pointer}
+.o button:hover{color:var(--ink)}
+.c{display:flex;align-items:center;gap:4px}
+.b{height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 7px 0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap;flex:none}
+.b svg{color:color-mix(in oklab,var(--bc,var(--zd)) 80%,var(--ink))}.b.a{--bc:var(--jira)}
+.b:hover{border-color:color-mix(in oklab,var(--bc,var(--zd)) 55%,var(--line))}
+.b[aria-pressed=true]{background:color-mix(in oklab,var(--bc,var(--zd)) 20%,var(--panel));border-color:color-mix(in oklab,var(--bc,var(--zd)) 70%,var(--line))}
+.r{height:24px;width:7.5em;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding:0 5px;font-size:12px;outline:none}
+.r:focus{border-color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:11.5px;font-weight:600;color:var(--mut);background:var(--head);padding:4px 10px;border-bottom:1px solid var(--line)}
+td{padding:4px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:var(--hover)}
+td:first-child{color:var(--mut)}
+
+/* Actuel */
+.v0 .ph{padding:6px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--mc) 13%,var(--panel))}
+[data-theme=light] .v0 .ph{background:color-mix(in srgb,var(--mc) 5%,#fff);box-shadow:inset 0 2px 0 var(--mc)}
+.v0 .ph{flex-wrap:wrap}
+.v0 h3::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--mc)}
+.v0 .o{border:1px solid var(--line);border-radius:5px;background:var(--head)}.v0 .o button+button{border-left:1px solid var(--line)}.v0 .nb{display:none}
+
+/* 1. Épuré : fond neutre, barre de couleur, outils sans cadre et discrets hors survol */
+.v1 .ph{height:38px;padding:0 8px 0 0;border-bottom:1px solid var(--line)}
+.v1 h3::before{content:"";flex:none;width:3px;height:18px;border-radius:0 2px 2px 0;background:var(--mc);margin-right:5px}
+.v1 h3{font-size:13.5px}.v1 .ph{gap:6px}.v1 .c{gap:1px}
+.v1 .c{margin-left:auto}
+.v1 .b,.v1 .r{background:none;border-color:transparent}
+.v1 .b:hover{background:var(--hover);border-color:transparent}
+.v1 .r{background:var(--bg)}.v1 .r:focus{border-color:var(--line)}
+.v1 .o button{width:24px;border-radius:5px;opacity:.5;transition:opacity .12s}
+.v1 .p:hover .o button,.v1 .p:focus-within .o button{opacity:1}.v1 .o button:hover{background:var(--hover)}
+.v1 .b[aria-pressed=true]{background:color-mix(in oklab,var(--bc,var(--zd)) 20%,var(--panel))}
+.v1 th{background:none;font-weight:500}
+
+/* 2. Onglet : titre sur un onglet teinté qui rejoint le tableau, réglages à droite */
+.v2 .p{border-radius:7px}
+.v2 .ph{height:38px;padding:0 6px 0 0;background:var(--head);border-bottom:1px solid var(--line);align-items:stretch;gap:6px}
+.v2 h3{padding:0 11px;background:color-mix(in srgb,var(--mc) 26%,var(--panel));border-right:1px solid color-mix(in srgb,var(--mc) 45%,var(--line))}
+[data-theme=light] .v2 h3{background:color-mix(in srgb,var(--mc) 11%,#fff);border-right-color:color-mix(in srgb,var(--mc) 28%,#fff)}
+.v2 h3 .nb{color:var(--ink);opacity:.75;font-weight:500}
+.v2 .c,.v2 .o{align-self:center}.v2 .o{order:3}.v2 .o button{width:24px;border-radius:5px}.v2 .o button:hover{background:var(--hover)}
+.v2 .c{flex:1;justify-content:flex-end}
+.v2 .r{border-radius:6px}
+.v2 th{background:var(--panel)}
+
+/* 3. Deux niveaux : titre au-dessus, barre de travail dessous avec une recherche large */
+.v3 .p{border-top:2px solid var(--mc)}
+.v3 .ph{flex-wrap:wrap;gap:0;background:var(--panel)}
+.v3 h3{flex:1;height:32px;padding-left:11px;font-size:14px}
+.v3 h3 .nb{font-size:11.5px;font-weight:600;color:var(--ink);background:color-mix(in oklab,var(--mc) 24%,var(--panel));padding:0 7px;border-radius:9px;line-height:18px}
+.v3 .o{padding-right:6px}.v3 .o button{height:26px;border-radius:5px}.v3 .o button:hover{background:var(--hover)}
+.v3 .c{flex:0 0 100%;height:32px;padding:0 8px;background:var(--head);border-block:1px solid var(--line)}
+.v3 .r{order:-1;flex:1;width:auto;border-radius:6px}
+.v3 .b{border-radius:6px}
+.v3 th{background:var(--panel);font-weight:500}
+</style>
+</head>
+<body>
+<div class="haut"><h1>En-têtes des modules : 3 maquettes</h1><button type="button" id="th">Voir en clair</button></div>
+<main id="m"></main>
+<script>
+const I={
+ maj:'<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13.2 2.2v3.3H9.9"/></svg>',
+ col:'<svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M6 2.5v11M10 2.5v11"/></svg>',
+ ech:'<svg viewBox="0 0 16 16"><path d="M2 5h9.5L9 2.5M14 11H4.5L7 13.5"/></svg>',
+ lien:'<svg viewBox="0 0 16 16"><path d="M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.3-2.3A2.6 2.6 0 0 0 9 3.3l-.8.8M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.3 9A2.6 2.6 0 0 0 7 12.7l.8-.8"/></svg>',
+ cat:'<svg viewBox="0 0 16 16"><path d="M2 12V4.2A1.2 1.2 0 0 1 3.2 3h2.9l1.5 1.7h5.2A1.2 1.2 0 0 1 14 5.9V12a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 12zM8 7v4M6 9h4"/></svg>'};
+const o=(t,i)=>`<button type="button" title="${t}" aria-label="${t}">${I[i]}</button>`;
+const acto=`<button type="button" class="b a" aria-pressed="false">${I.lien}ACTO-?</button>`,cat=`<button type="button" class="b">${I.cat}Catégorie</button>`;
+const Z=['N°','Sujet','Client','Âge'],J=['Clé','Résumé','Assigné','Statut'];
+const M=[
+ {n:'Mes tickets',nb:12,maj:1,c:acto+cat,t:Z,l:[['100001','Erreur à la facturation','Client A','2 j'],['100002','Impression bloquée','Client B','5 h']]},
+ {n:'Mes rapports de bug',nb:4,j:1,c:cat,t:J,l:[['ACTO-1','Total incorrect sur le devis','Dev 1','En cours'],['ACTO-2','Écran vide au démarrage','Dev 2','À faire']]},
+ {n:'Mes tickets en pause',nb:7,maj:1,c:acto+cat,t:Z,l:[['100003','Import incomplet','Client C','9 j'],['100004','Droits manquants','Client A','3 j']]},
+ {n:'Tickets prioritaires',nb:3,maj:1,c:'<button type="button" class="b" aria-pressed="true" style="padding:0 8px">24 h</button><button type="button" class="b" aria-pressed="false" style="padding:0 8px">Tous</button>',t:Z,l:[['100005','Atelier à l’arrêt','Client D','1 h'],['100006','Connexion impossible','Client E','40 min']]}];
+const mod=m=>`<section class="p${m.j?' j':''}"><div class="ph"><h3>${m.n}<span class="nb">${m.nb}</span></h3><span class="o">${m.maj?o('Actualiser','maj'):''}${o('Colonnes','col')}${o('Remplacer ou retirer','ech')}</span><div class="c">${m.c}<input class="r" type="search" placeholder="Rechercher…" aria-label="Rechercher"></div></div><table><thead><tr>${m.t.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${m.l.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+const V=[
+ ['v1','1. Épuré','Fond neutre, une simple barre de couleur à gauche du titre. Les outils sont estompés et reviennent quand la souris passe sur le module.'],
+ ['v2','2. Onglet','Le titre et le nombre de lignes sont sur un onglet coloré, le reste de l’en-tête est neutre. Outils regroupés à droite, coins légèrement arrondis.'],
+ ['v3','3. Deux niveaux','Titre et outils en haut, barre de travail en dessous avec une recherche large. Même hauteur pour tous les modules, mais environ 25 px de plus.'],
+ ['v0','Actuel','Pour comparer.']];
+document.getElementById('m').innerHTML=V.map(([k,t,d])=>`<div class="var ${k}"><h2>${t}</h2><p>${d}</p><div class="grille">${M.map(mod).join('')}</div></div>`).join('');
+document.addEventListener('click',e=>{
+ if(e.target.id==='th'){const c=document.documentElement,l=c.dataset.theme==='dark';c.dataset.theme=l?'light':'dark';e.target.textContent=l?'Voir en sombre':'Voir en clair';return}
+ const b=e.target.closest('.b[aria-pressed]');if(!b)return;
+ if(b.classList.contains('a'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+ else b.parentNode.querySelectorAll('.b[aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+</script>
+</body>
+</html>

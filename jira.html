@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-density="compact">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JIRA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='7' fill='%232f6fed'/%3E%3Cg fill='%23fff'%3E%3Crect x='6' y='13' width='3.5' height='7' rx='1.5'/%3E%3Crect x='11.25' y='6' width='3.5' height='14' rx='1.5'/%3E%3Crect x='16.5' y='10' width='3.5' height='10' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<script>
+  // Appliqué avant le premier rendu pour éviter un flash du mauvais thème.
+  try {
+    document.documentElement.dataset.theme   = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; // toute autre valeur : sombre (21/12)
+    document.documentElement.dataset.density = 'compact'; // toujours compacte (09/12), choix retiré
+  } catch {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens ──────────────────────────────────────────────── */
+  :root {
+    --font: 'IBM Plex Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+    --r-sm: 3px; --r-md: 4px; --r-lg: 4px; --r-xl: 4px; /* 17/12 : arrondis réduits (avant 6/8/12/16), plus proche des modules du tableau de bord */
+    --gutter: 6px; /* 17/12 : avant 12px */
+  }
+  [data-theme=dark] {
+    color-scheme: dark;
+    --bg: #0e1014; --surface: #16191f; --surface-2: #1d2128; --surface-3: #262b34;
+    --line: #262b34; --line-strong: #39404c;
+    --text: #eceef2; --text-2: #aeb5c1; --text-3: #808896;
+    --accent: #6ea8ff; --accent-strong: #2f6fed; --accent-hover: #4a84f5; --on-accent: #fff;
+    --accent-soft: rgba(110,168,255,.14); --accent-line: rgba(110,168,255,.42);
+    --danger: #ff7b76; --danger-strong: #d8403c; --danger-soft: rgba(240,101,95,.14);
+    --ok: #4fd08a;
+    /* Couleurs des statuts Jira : ne pas modifier */
+    --st-grey-fg: #adbac7;  --st-grey-bg: #1c2128;  --st-grey-line: #30363d;
+    --st-blue-fg: #58a6ff;  --st-blue-bg: #0d2a45;  --st-blue-line: #1d4470;
+    --st-green-fg: #3fb950; --st-green-bg: #0a2d1a; --st-green-line: #1a5c30;
+    --st-muted-fg: #6e7681; --st-muted-bg: #1c2128; --st-muted-line: #30363d;
+    --c-cyan: #22d3ee;
+    --c-gray: #8b94a3; --c-red: #e5504c; --c-violet: #8f74ec; --c-amber: #e8b23e; --c-green: #27985a;
+    --pole-apv: #6b9bf5; --pole-tech: #2fc4b4; --pole-vno: #f5934a; --pole-compta: #e8679f;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,.55);
+    --scrim: rgba(6,8,11,.68);
+  }
+  [data-theme=light] {
+    color-scheme: light;
+    --bg: #eceef2; --surface: #ffffff; --surface-2: #f3f4f7; --surface-3: #e7e9ee;
+    --line: #e3e6eb; --line-strong: #cdd2da;
+    --text: #1a1e26; --text-2: #4c5564; --text-3: #6a7382;
+    --accent: #1f5fd6; --accent-strong: #1f5fd6; --accent-hover: #174cb0; --on-accent: #fff;
+    --accent-soft: rgba(31,95,214,.1); --accent-line: rgba(31,95,214,.38);
+    --danger: #c52f2d; --danger-strong: #c52f2d; --danger-soft: rgba(197,47,45,.1);
+    --ok: #16864a;
+    /* Couleurs des statuts Jira : ne pas modifier */
+    --st-grey-fg: #42526e;  --st-grey-bg: #dfe1e6;  --st-grey-line: #c1c7d0;
+    --st-blue-fg: #0052cc;  --st-blue-bg: #deebff;  --st-blue-line: #b3d4ff;
+    --st-green-fg: #006644; --st-green-bg: #e3fcef; --st-green-line: #abf5d1;
+    --st-muted-fg: #6b778c; --st-muted-bg: #f4f5f7; --st-muted-line: #dfe1e6;
+    --c-cyan: #0891b2;
+    --c-gray: #7a8494; --c-red: #d03436; --c-violet: #6f55d8; --c-amber: #d29a22; --c-green: #16864a;
+    --pole-apv: #4a7eea; --pole-tech: #14a89a; --pole-vno: #ea7a2e; --pole-compta: #d2508e;
+    --shadow-sm: 0 1px 2px rgba(20,24,32,.07);
+    --shadow-lg: 0 16px 48px rgba(20,24,32,.2);
+    --scrim: rgba(26,30,38,.42);
+  }
+  [data-density=comfortable] { --row-y: 10px; }
+  [data-density=compact]     { --row-y: 5px; }
+
+  /* ── Base ────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: var(--font); font-size: 13px; line-height: 1.4; background: var(--bg); color: var(--text); display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+  .i { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+  /* ── Boutons ─────────────────────────────────────────────── */
+  .btn, button.primary, button.secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: var(--r-md); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); transition: background .12s, border-color .12s, color .12s; }
+  .btn:hover, button.secondary:hover { background: var(--surface-2); color: var(--text); }
+  .btn-primary, button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); font-weight: 600; }
+  .btn-primary:hover, button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+  .btn:disabled, button.primary:disabled { opacity: .6; cursor: not-allowed; }
+  button.primary.danger { background: var(--danger-strong); border-color: var(--danger-strong); }
+  button.primary.danger:hover { filter: brightness(1.1); }
+  button.secondary.danger-text { color: var(--danger); }
+  button.secondary.danger-text:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+  .btn-icon { width: 32px; padding: 0; }
+  .btn-quiet { border-color: transparent; background: transparent; }
+  .btn-tint { background: var(--surface-3); border-color: transparent; color: var(--text); }
+  .btn-tint:hover { background: color-mix(in srgb, var(--c) 24%, var(--surface-3)); color: var(--text); }
+  .btn-tint .i { color: var(--c); }
+  .btn-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent-strong); color: var(--on-accent); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+  .btn-count:empty { display: none; }
+
+  /* ── En-tête ─────────────────────────────────────────────── */
+  .topbar { display: flex; align-items: center; gap: 20px; min-height: 52px; padding: 8px 16px; flex-shrink: 0; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .btn { height: 28px; padding: 0 8px; }
+  .brand-mark { width: 26px; height: 26px; color: var(--accent); flex-shrink: 0; }
+  .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+  .version-badge { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+  .quick-links { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: wrap; }
+  .ql-link { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border-radius: var(--r-md); font-size: 13px; color: var(--text-2); text-decoration: none; white-space: nowrap; transition: background .12s, color .12s; }
+  .ql-link::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
+  .ql-link:hover { background: var(--surface-3); color: var(--text); }
+  .header-right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .cfg-status { display: inline-flex; align-items: center; gap: 7px; margin-right: 8px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .cfg-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+  .cfg-status.warn { color: var(--danger); }
+  .cfg-status.warn::before { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+  .theme-switch { margin-right: 4px; }
+  .theme-switch button { display: inline-flex; align-items: center; gap: 6px; }
+  .theme-switch .i { width: 14px; height: 14px; }
+
+  /* ── Structure ───────────────────────────────────────────── */
+  .app { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gutter); padding: 0 var(--gutter) var(--gutter); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-sm); }
+  .workspace { flex: 1; min-height: 0; gap: var(--gutter); }
+
+  /* ── Barre d'outils ──────────────────────────────────────── */
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 8px; flex-shrink: 0; flex-wrap: wrap; position: relative; z-index: 20; }
+  .search-box { position: relative; flex: 1 1 220px; min-width: 180px; max-width: 420px; }
+  .search-box .i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .search-box input { width: 100%; height: 32px; padding: 0 10px 0 32px; background: var(--surface-2); border: 1px solid transparent; border-radius: var(--r-md); outline: none; transition: border-color .12s, background .12s; }
+  .search-box input::placeholder { color: var(--text-3); }
+  .search-box input:hover { border-color: var(--line-strong); }
+  .search-box input:focus { border-color: var(--accent); background: var(--surface); }
+  .field { display: inline-flex; align-items: center; height: 32px; padding-left: 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); transition: border-color .12s; }
+  .field:hover { border-color: var(--text-3); }
+  .field:focus-within { border-color: var(--accent); }
+  .field-label { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .field select { height: 30px; padding: 0 26px 0 7px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23808896' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center; border: none; outline: none; appearance: none; font-weight: 500; cursor: pointer; }
+  .field select option { background: var(--surface); color: var(--text); }
+  .date-range { display: flex; align-items: center; gap: 6px; padding-right: 8px; }
+  .date-range input { height: 30px; background: transparent; border: none; outline: none; font-size: 12px; }
+  .date-range span { color: var(--text-3); font-size: 12px; }
+  .toolbar-end { display: flex; align-items: center; gap: 8px; }
+  #saved-panel { left: 0; right: auto; min-width: 290px; }
+  .menu-anchor { position: relative; }
+
+  /* ── Menus déroulants ────────────────────────────────────── */
+  .col-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 100; min-width: 240px; max-width: 320px; max-height: 60vh; overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+  .col-panel.hidden { display: none; }
+  .col-panel-title { padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+  .col-item { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); cursor: pointer; }
+  .col-item:hover { background: var(--surface-2); }
+  .col-item input { accent-color: var(--accent-strong); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+  .col-item label { flex: 1; cursor: pointer; user-select: none; }
+  .col-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .col-item-empty { color: var(--text-3); cursor: default; }
+  .col-item-empty:hover { background: none; }
+  .col-item-action { color: var(--accent); font-weight: 500; }
+  .col-item-danger { color: var(--danger); }
+  .menu-sep { height: 1px; margin: 6px 2px; background: var(--line); }
+  .saved-delete { display: inline-flex; padding: 3px; border-radius: 4px; color: var(--text-3); cursor: pointer; flex-shrink: 0; }
+  .saved-delete .i { width: 13px; height: 13px; }
+  .saved-delete:hover { background: var(--danger-soft); color: var(--danger); }
+  .seg-ctl { display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
+  .seg-ctl button { flex: 1; height: 26px; padding: 0 8px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--text-3); font-size: 12px; font-weight: 500; cursor: pointer; transition: color .12s, background .12s; }
+  .seg-ctl button:hover { color: var(--text); }
+  .seg-ctl button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+  [data-theme=dark] .seg-ctl button.active { background: var(--surface-3); }
+  .menu-seg { margin: 2px 2px 4px; }
+
+  /* Bandeau "recherche avancée active" — volontairement différent des pastilles de filtre
+     (forme rectangulaire, filet d'accent) pour qu'on ne les confonde pas. */
+  .pf-active-banner { display: none; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--r-lg); flex-shrink: 0; }
+  .pf-active-banner.visible { display: flex; }
+  .pf-active-banner > .i { color: var(--accent); }
+  .pf-active-summary { flex: 1; min-width: 0; font-size: 12px; color: var(--text-2); line-height: 1.5; }
+  .pf-active-summary b { color: var(--text); font-weight: 600; }
+
+  /* ── Erreur ──────────────────────────────────────────────── */
+  .err-bar { display: none; padding: 9px 14px; background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--r-lg); color: var(--danger); font-size: 13px; flex-shrink: 0; }
+
+  /* ── Accueil (avant le premier chargement) ───────────────── */
+  .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 32px; }
+  .welcome-icon { width: 44px; height: 44px; color: var(--accent); margin-bottom: 6px; }
+  .welcome h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .welcome p { max-width: 400px; color: var(--text-2); margin-bottom: 10px; }
+
+  /* ── Panneau latéral ─────────────────────────────────────── */
+  .stats-side { flex: 0 0 288px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .side-tabs { margin: 8px 8px 0; flex-shrink: 0; }
+  #side-tab-techs       { --c: var(--accent); }
+  #side-tab-versions    { --c: var(--c-green); }
+  #side-tab-clients     { --c: var(--c-amber); }
+  #ver-subtab-affected  { --c: var(--c-red); }
+  #ver-subtab-fixed     { --c: var(--c-green); }
+  .side-tabs button, .ver-subtabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; color: color-mix(in srgb, var(--c) 55%, var(--text-2)); transition: color .12s, background .12s, box-shadow .12s; }
+  .side-tabs .i, .ver-subtabs .i { width: 14px; height: 14px; }
+  .side-tabs button:hover:not(.active), .ver-subtabs button:hover:not(.active) { background: color-mix(in srgb, var(--c) 12%, transparent); color: color-mix(in srgb, var(--c) 70%, var(--text)); }
+  .side-tabs button.active, .ver-subtabs button.active, [data-theme=dark] .side-tabs button.active, [data-theme=dark] .ver-subtabs button.active { background: color-mix(in srgb, var(--c) 24%, var(--surface)); color: color-mix(in srgb, var(--c) 60%, var(--text)); font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent); }
+  .side-pane { display: none; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; padding: 8px; }
+  .side-pane.active { display: flex; }
+  .side-section-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 12px 8px 5px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+
+  /* Couleur de chaque statut : étiquette du panneau, pastille de filtre, badge du tableau */
+  .s-backlog, .s-todo, .sb-grey { --st-fg: var(--st-grey-fg); --st-bg: var(--st-grey-bg); --st-line: var(--st-grey-line); }
+  .s-pending, .s-psupport, .s-pcustomer, .s-blocked, .s-encours, .s-revue, .sb-blue { --st-fg: var(--st-blue-fg); --st-bg: var(--st-blue-bg); --st-line: var(--st-blue-line); }
+  .s-ready, .s-done, .s-ceased, .sb-green { --st-fg: var(--st-green-fg); --st-bg: var(--st-green-bg); --st-line: var(--st-green-line); }
+  .sb-muted { --st-fg: var(--st-muted-fg); --st-bg: var(--st-muted-bg); --st-line: var(--st-muted-line); }
+
+  .status-summary { padding: 6px 8px 10px; }
+  .stat { display: flex; align-items: center; gap: 9px; min-height: 28px; padding: 3px 8px; border-radius: var(--r-sm); cursor: pointer; transition: background .1s; }
+  .stat:hover { background: var(--surface-2); }
+  .stat-row { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; margin-left: auto; }
+  .stat-lbl { order: -1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge, .stat:not(.s-total) .stat-lbl { display: inline-block; max-width: 100%; padding: 2px 8px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-bg); color: var(--st-fg); font-size: 12px; font-weight: 600; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .stat-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat-pct { min-width: 34px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-3); text-align: right; }
+  .stat.stat-active { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .stat.s-total { padding: 2px 0; min-height: 0; align-items: baseline; border-radius: 0; }
+  .stat.s-total:hover { background: none; }
+  .stat.s-total .stat-val { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+  .stat.s-total .stat-pct { display: none; }
+  .stat.s-total .stat-row { margin-left: 0; }
+  .stat.s-total .stat-lbl { order: 2; color: var(--text-3); }
+  .status-bar { display: flex; gap: 2px; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+  .status-seg { min-width: 3px; background: var(--tone); transition: flex-grow .25s ease; }
+  .stat-group + .stat-group { margin-top: 2px; }
+  .stat-group-head { display: flex; justify-content: space-between; padding: 8px 8px 3px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+  .stat-group-head span:last-child { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* Lignes techniciens / clients / versions : le fond indique le volume */
+  #side-pane-techs   { --tone-bar: var(--accent); }
+  #side-pane-clients { --tone-bar: var(--c-amber); }
+  #ver-subpane-affected { --tone-bar: var(--c-red); }
+  #ver-subpane-fixed    { --tone-bar: var(--c-green); }
+  .tech-row, .ver-row { position: relative; display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 4px 8px; margin-bottom: 2px; border-radius: var(--r-sm); overflow: hidden; cursor: pointer; }
+  .tech-row:hover, .ver-row:hover { background: var(--surface-2); }
+  .tech-row-bar, .ver-row-bar { position: absolute; left: 0; top: 0; height: 100%; border-radius: var(--r-sm); background: color-mix(in srgb, var(--tone-bar) 15%, transparent); pointer-events: none; transition: width .25s ease; }
+  .tech-row.selected, .ver-row.selected { box-shadow: inset 0 0 0 1px var(--tone-bar); background: color-mix(in srgb, var(--tone-bar) 8%, transparent); }
+  .tech-row.selected .tech-row-name, .ver-row.selected .ver-row-name { font-weight: 600; }
+  .tech-avatar { position: relative; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--pole, var(--c-gray)) 22%, var(--surface)); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--pole, var(--line-strong)); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tech-row-name, .ver-row-name { position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tech-row-count, .ver-row-count { position: relative; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .pole-legend { display: flex; gap: 10px; font-weight: 400; }
+  .pole-legend-item { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+  .pole-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--pole); }
+  .pole-apv { --pole: var(--pole-apv); } .pole-tech { --pole: var(--pole-tech); }
+  .pole-vno { --pole: var(--pole-vno); } .pole-compta { --pole: var(--pole-compta); }
+  .ver-subtabs { flex-shrink: 0; margin-bottom: 8px; }
+  .ver-subpane { display: none; flex-direction: column; }
+  .ver-subpane.active { display: flex; }
+  .ver-group-header { position: sticky; top: -8px; z-index: 2; padding: 8px 8px 4px; font-size: 12px; font-weight: 600; color: var(--text-3); background: var(--surface); }
+  .ver-empty { padding: 28px 12px; color: var(--text-3); text-align: center; }
+
+  /* ── Résultats ───────────────────────────────────────────── */
+  .table-card { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .results-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .results-count { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .filter-count { font-size: 14px; font-weight: 600; }
+  .filter-raw { font-size: 12px; color: var(--text-3); }
+  .chips { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .filter-badge { display: none; align-items: center; gap: 7px; height: 26px; max-width: 240px; padding: 0 6px 0 9px; background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 50%, var(--surface)); border-radius: 13px; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color .12s; }
+  .filter-badge.visible { display: inline-flex; }
+  .filter-badge:hover { border-color: var(--tone, var(--accent)); }
+  #badge-status { background: var(--st-bg); border-color: var(--st-line); color: var(--st-fg); }
+  .filter-badge > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  #badge-version    { --tone: var(--c-red); }
+  #badge-fixversion { --tone: var(--c-green); }
+  #badge-client     { --tone: var(--c-amber); }
+  .filter-badge-x { display: inline-flex; color: var(--text-3); }
+  .filter-badge-x .i { width: 12px; height: 12px; }
+  .filter-badge:hover .filter-badge-x { color: var(--text); }
+
+  .table-area { flex: 1; min-height: 0; overflow: auto; border-radius: 0 0 var(--r-xl) var(--r-xl); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  thead th { position: sticky; top: 0; z-index: 2; padding: 9px 14px; background: var(--surface); border-bottom: 1px solid var(--line-strong); font-size: 12px; font-weight: 600; color: var(--text-3); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; transition: color .12s; }
+  thead th:hover { color: var(--text); }
+  thead th.sort-asc, thead th.sort-desc { color: var(--text); }
+  thead th.sort-asc::after  { content: ' ↑'; color: var(--accent); }
+  thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+  td { padding: var(--row-y) 14px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 0; color: var(--text-2); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-2); }
+  .col-resizer { position: absolute; right: 0; top: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 3; user-select: none; }
+  .col-resizer::after { content: ''; position: absolute; right: 3px; top: 25%; height: 50%; width: 2px; border-radius: 1px; background: transparent; transition: background .12s; }
+  thead th:hover .col-resizer::after { background: var(--line-strong); }
+  .col-resizer:hover::after, .col-resizer.active::after { top: 0; height: 100%; background: var(--accent); }
+  .key { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--accent); text-decoration: none; }
+  .key:hover { text-decoration: underline; }
+  .type-tag { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .type-tag.type-autre { color: var(--accent); font-weight: 600; }
+  .summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  td.col-summary .summary { color: var(--text); }
+  .reporter-name { color: var(--text); }
+  .date-cell { font-variant-numeric: tabular-nums; color: var(--text-3); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 64px 16px; color: var(--text-3); }
+  .empty-state .i { width: 26px; height: 26px; }
+
+  /* ── Spinner ─────────────────────────────────────────────── */
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Modales ─────────────────────────────────────────────── */
+  .overlay { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); backdrop-filter: blur(3px); animation: fade-in .14s ease; }
+  .overlay.hidden { display: none; }
+  #overlay-purge { z-index: 210; } /* s'ouvre par-dessus la recherche avancée */
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes rise-in { from { transform: translateY(8px); opacity: 0; } }
+  .modal { width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; padding: 22px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); animation: rise-in .18s ease; }
+  .modal.wide { max-width: 560px; }
+  .modal h2 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 4px; }
+  .modal h2 .i { width: 17px; height: 17px; color: var(--text-3); }
+  .modal > p { color: var(--text-2); margin-bottom: 16px; }
+  .modal strong { color: var(--text); font-weight: 600; }
+  .modal label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+  .modal input[type=text], .modal input[type=email], .modal input[type=password] { width: 100%; height: 36px; padding: 0 11px; margin-bottom: 14px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); outline: none; transition: border-color .12s; }
+  .modal input:focus { border-color: var(--accent); }
+  .modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); flex-shrink: 0; }
+  .modal-footer-split { justify-content: space-between; }
+  .modal-footer-group { display: flex; gap: 8px; }
+  .modal-tabs { margin-bottom: 16px; }
+  .mtab-pane { display: none; }
+  .mtab-pane.active { display: block; }
+  .note { padding: 10px 12px; background: var(--surface-2); border-radius: var(--r-md); color: var(--text-2); }
+  .readme-modal { max-width: 480px; }
+  .changelog { max-height: 56vh; overflow-y: auto; margin: 4px 0; padding-left: 5px; }
+  .changelog-entry { position: relative; padding: 0 0 20px 22px; border-left: 2px solid var(--line); }
+  .changelog-entry:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .changelog-entry::before { content: ''; position: absolute; left: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line-strong); }
+  .changelog-entry.changelog-latest::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .changelog-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .changelog-version { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+  .changelog-latest-tag { padding: 1px 7px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+  .changelog-list { padding-left: 16px; color: var(--text-2); line-height: 1.6; }
+
+  /* ── Recherche avancée ───────────────────────────────────── */
+  .pf-modal { max-width: min(95vw, 1040px); display: flex; flex-direction: column; overflow: hidden; }
+  .pf-modal h2, .pf-modal > p { flex-shrink: 0; }
+  .pf-scroll-area { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -22px; padding: 0 22px; }
+  .pf-layout { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: start; }
+  .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pf-section { --c: var(--accent); min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-strong); border-top: 3px solid var(--c); border-radius: var(--r-lg); }
+  .pf-layout > .pf-section { border-top-width: 1px; border-top-color: var(--line-strong); }
+  .pf-layout > .pf-section > .pf-section-title { background: none; color: var(--text); }
+  .pf-grid .pf-section:nth-child(1) { --c: var(--accent); }
+  .pf-grid .pf-section:nth-child(2) { --c: var(--c-violet); }
+  .pf-grid .pf-section:nth-child(3) { --c: var(--c-amber); }
+  .pf-grid .pf-section:nth-child(4) { --c: var(--c-cyan); }
+  .pf-grid .pf-section:nth-child(5) { --c: var(--c-red); }
+  .pf-grid .pf-section:nth-child(6) { --c: var(--c-green); }
+  .pf-section-title { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 8px; padding: 6px 12px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); color: color-mix(in srgb, var(--c) 50%, var(--text)); font-size: 13px; font-weight: 600; }
+  .pf-section-count { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent-strong); color: var(--on-accent); font-size: 11px; line-height: 18px; text-align: center; }
+  .pf-section-count:empty { display: none; }
+  .pf-search { padding: 0 8px 6px; }
+  .modal .pf-search input { height: 30px; margin: 0; font-size: 12px; }
+  .pf-list { max-height: 230px; overflow-y: auto; padding: 0 6px 6px; }
+  .pf-item { display: flex; align-items: center; gap: 9px; min-height: 28px; padding: 3px 6px; border-radius: var(--r-sm); min-width: 0; cursor: pointer; }
+  .pf-item:hover { background: var(--surface-2); }
+  .pf-item input { accent-color: var(--accent-strong); width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+  .modal .pf-item label { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 400; color: var(--text); cursor: pointer; user-select: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-empty, .pf-loading { padding: 16px 12px; font-size: 12px; color: var(--text-3); text-align: center; }
+  .pf-group-label { padding: 8px 6px 3px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+  .pf-pills { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 8px 10px; }
+  .pf-pill { padding: 3px 9px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-bg); color: var(--st-fg); font-size: 12px; font-weight: 600; letter-spacing: .3px; white-space: nowrap; user-select: none; cursor: pointer; transition: all .12s; }
+  .pf-pill:hover { border-color: var(--st-fg); }
+  .pf-pill.active { background: var(--st-fg); border-color: var(--st-fg); color: var(--surface); }
+  .pf-pill.active::before { content: '✓ '; }
+
+  /* ── PIN / alertes ───────────────────────────────────────── */
+  .pin-inputs { display: flex; gap: 8px; justify-content: center; margin: 18px 0; }
+  .modal .pin-inputs input { width: 44px; height: 52px; margin: 0; padding: 0; text-align: center; font-family: var(--mono); font-size: 20px; font-weight: 600; }
+  .pin-shake { animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .alert { display: none; padding: 8px 12px; margin-bottom: 12px; border-radius: var(--r-md); font-size: 13px; }
+  .alert-err { background: var(--danger-soft); color: var(--danger); }
+
+  /* ── Toast nouveauté ─────────────────────────────────────── */
+  .whatsnew-toast { position: fixed; right: 20px; bottom: 20px; z-index: 150; /* sous les fenêtres (200) */ display: flex; align-items: flex-start; gap: 11px; max-width: 340px; padding: 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); animation: rise-in .25s ease; }
+  .whatsnew-toast.hidden { display: none; }
+  .whatsnew-toast > .i { width: 18px; height: 18px; margin-top: 1px; color: var(--accent); }
+  .whatsnew-body { flex: 1; min-width: 0; }
+  .whatsnew-title { font-weight: 600; margin-bottom: 3px; }
+  .whatsnew-text { font-size: 12px; color: var(--text-2); line-height: 1.5; margin-bottom: 7px; }
+  .whatsnew-link { background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .whatsnew-link:hover { text-decoration: underline; }
+  .whatsnew-close { display: inline-flex; background: none; border: none; color: var(--text-3); cursor: pointer; }
+  .whatsnew-close:hover { color: var(--text); }
+
+  /* ── Petits écrans ───────────────────────────────────────── */
+  @media (max-width: 1420px) {
+    .topbar { gap: 10px; }
+    .ql-link { padding: 0 7px; }
+    .cfg-status:not(.warn) { font-size: 0; gap: 0; }
+  }
+  @media (max-width: 1100px) {
+    .stats-side { flex-basis: 248px; }
+    .pf-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 860px) {
+    html, body { overflow: auto; height: auto; }
+    .workspace { flex-direction: column; }
+    .stats-side { flex: none; max-height: 340px; }
+    .table-card { flex: none; height: 70vh; }
+    .search-box { max-width: none; flex-basis: 100%; }
+    .pf-layout, .pf-grid, .modal .row { grid-template-columns: 1fr; }
+  }
+  /* 17/12 : espaces réduits (page plus dense, comme les modules du tableau de bord) */
+  .topbar { min-height: 40px; padding: 4px 10px; gap: 14px; }
+  .toolbar { padding: 5px; gap: 6px; }
+  .results-head { min-height: 38px; padding: 4px 6px 4px 10px; }
+  thead th { padding: 6px 10px; }
+  td { padding-left: 10px; padding-right: 10px; }
+  .side-pane { padding: 5px; }
+  .side-section-title { padding: 8px 6px 4px; }
+</style>
+<!-- Nouveau tableau de bord (09/12) : données lues par la fonction Supabase « jira » (action « recherche »), avec la session
+     du tableau de bord. Plus de jeton Jira ni de PIN dans la page. Clé « anon » : publique par nature. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  const db = window.supabase.createClient('https://xuojhzkdvepjusgxdyky.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1b2poemtkdmVwanVzZ3hkeWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTU0NDAsImV4cCI6MjEwOTg5MTQ0MH0.ePfuW9voxvSwF3e5hCH5TXdKYpP_T3rnMY7a2m5iE_c');
+  // Appel de la fonction jira ; message d'erreur lisible (celui de la fonction, sinon le code HTTP)
+  async function appelJira(body) {
+    const { data, error } = await db.functions.invoke('jira', { body });
+    if (!error) return data;
+    let msg = error.message;
+    try { const j = await error.context.json(); if (j && j.erreur) msg = j.erreur; } catch {}
+    if (/401|Non connecté/.test(msg)) msg = 'Session expirée : reconnectez-vous sur le tableau de bord.';
+    throw new Error(msg);
+  }
+</script>
+<style>
+  /* Configuration (jeton Jira, PIN) inutile ici : gérée par la fonction Supabase */
+  button[onclick="openConfig()"] { display: none !important; }
+  /* Bandeau de l'ancien outil (nom, version, Read me, raccourcis, état, thème) masqué (09/12) : la page est affichée dans
+     le nouveau tableau de bord, qui a déjà son en-tête et ses raccourcis. Gardé dans la page (masqué) : le code y écrit encore. */
+  .topbar { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ── Icônes ─────────────────────────────────────────────────────────────── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 4v16M4 10h16"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.600l1.8 1.800M16.6 16.600l1.8 1.800M5.6 18.400l1.8-1.800M16.6 7.400l1.8-1.8"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500V5M12 19v2.500M2.5 12H5M19 12h2.500M5.3 5.3 7 7M17 17l1.7 1.700M5.3 18.7 7 17M17 7l1.7-1.7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.800L4 8.500M4 4v4.500h4.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6.500L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.500z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1.5 3h3L15 13h5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.800a3.5 3.5 0 0 1 0 6.400M18 14.500c1.9.8 3 2.8 3 5.5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.5" cy="8.5" r="1.2"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V4h10v17M15 10h4v11M3 21h18M9 8h2M9 12h2M9 16h2"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="12" rx="4"/><path d="M9 8a3 3 0 0 1 6 0M12 12v8M3 13h5M16 13h5M4 7l4.5 3M20 7l-4.5 3M4 19l4.5-3M20 19l-4.5-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+</svg>
+
+<!-- ── En-tête ────────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor" opacity=".16"/><rect x="6" y="13" width="3.5" height="7" rx="1.5" fill="currentColor"/><rect x="11.250" y="6" width="3.5" height="14" rx="1.5" fill="currentColor"/><rect x="16.5" y="10" width="3.5" height="10" rx="1.5" fill="currentColor"/></svg>
+    <span class="brand-name">Support Dashboard</span>
+    <span class="version-badge">v1.6</span>
+    <button class="btn btn-quiet" onclick="openReadme()"><svg class="i"><use href="#i-notes"/></svg>Read me</button>
+  </div>
+  <nav class="quick-links" aria-label="Raccourcis">
+    <a class="ql-link" href="https://gateway-chaos-helper.vercel.app/" target="_blank" style="--dot:var(--c-green)">Gateway Chaos Helper</a>
+    <a class="ql-link" href="https://al-nextlane.github.io/Reference-de-tri/" target="_blank" style="--dot:var(--accent)">Référence de tri</a>
+    <a class="ql-link" href="https://onenextlane.sharepoint.com/:o:/r/sites/Equipesupport/Documents%20partages/Equipe%20Support/Connexions%20clients?d=w815eb121de054250b4aa1d308601cd9e&csf=1&web=1&e=fWWNfK" target="_blank" style="--dot:var(--c-violet)">Connexions clients</a>
+  </nav>
+  <div class="header-right">
+    <span id="hdr-status" class="cfg-status warn">Non configuré</span>
+    <div class="seg-ctl theme-switch" role="group" aria-label="Thème de l'interface">
+      <button id="theme-light" onclick="setTheme('light')" title="Passer en thème clair"><svg class="i"><use href="#i-sun"/></svg>Clair</button>
+      <button id="theme-dark" onclick="setTheme('dark')" title="Passer en thème sombre"><svg class="i"><use href="#i-moon"/></svg>Sombre</button>
+    </div>
+    <button class="btn btn-quiet" onclick="openConfig()"><svg class="i"><use href="#i-gear"/></svg>Configuration</button>
+  </div>
+</header>
+
+<main class="app">
+  <!-- Barre d'outils -->
+  <div class="toolbar card">
+    <div class="search-box">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input type="text" id="search" placeholder="Rechercher un ticket, un rapporteur, un produit…" oninput="render()">
+    </div>
+    <label class="field">
+      <span class="field-label">Période</span>
+      <select id="period" onchange="toggleCustomDates()">
+        <option value="7" selected>7 jours</option>
+        <option value="14">14 jours</option>
+        <option value="30">30 jours</option>
+        <option value="90">90 jours</option>
+        <option value="year">Cette année</option>
+        <option value="">Tout</option>
+        <option value="custom">Personnalisé</option>
+      </select>
+    </label>
+    <div id="custom-dates" class="field date-range" style="display:none">
+      <input type="date" id="date-from" aria-label="Du">
+      <span>→</span>
+      <input type="date" id="date-to" aria-label="Au">
+    </div>
+    <label class="field">
+      <span class="field-label">Équipe</span>
+      <select id="team-scope" onchange="setReporterScope(this.value)">
+        <option value="team">Support SPC</option>
+        <option value="icar">I'CAR DMS</option>
+        <option value="all">Tous les rapporteurs</option>
+      </select>
+    </label>
+    <button class="btn btn-primary" id="jira-btn" onclick="pfReset(); loadBugs();">Charger</button>
+    <div class="toolbar-end">
+      <button class="btn btn-tint" style="--c:var(--c-violet)" onclick="openPreFilters()"><svg class="i"><use href="#i-filter"/></svg>Recherche avancée<span class="btn-count" id="pf-btn-count"></span></button>
+      <div class="menu-anchor">
+        <button class="btn btn-tint" style="--c:var(--c-amber)" onclick="toggleSavedPanel()" id="saved-btn"><svg class="i"><use href="#i-bookmark"/></svg>Recherches personnalisées</button>
+        <div id="saved-panel" class="col-panel hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Résumé de la recherche avancée active (DA distincte des pastilles de filtre) -->
+  <div class="pf-active-banner" id="pf-active-banner">
+    <svg class="i"><use href="#i-filter"/></svg>
+    <span class="pf-active-summary" id="pf-active-summary"></span>
+    <button class="btn" onclick="pfReset(); loadBugs();">Revenir à la recherche normale</button>
+  </div>
+
+  <!-- Erreur -->
+  <div class="err-bar" id="jira-err"></div>
+
+  <!-- Accueil, tant que rien n'a été chargé -->
+  <section class="welcome" id="jira-welcome" hidden>
+    <svg class="i welcome-icon"><use href="#i-plug"/></svg>
+    <h1>Connecte le dashboard à Jira</h1>
+    <p>Renseigne ton domaine, ton email et ton token API, puis clique sur Charger pour afficher les tickets.</p>
+    <button class="btn btn-primary" onclick="openConfig()">Ouvrir la configuration</button>
+  </section>
+
+  <div class="workspace" id="jira-stats" style="display:none">
+
+    <!-- Panneau latéral -->
+    <aside class="stats-side card">
+      <div class="side-tabs seg-ctl">
+        <button class="side-tab active" id="side-tab-techs" onclick="switchSidePane('techs')"><svg class="i"><use href="#i-users"/></svg>ACTO</button>
+        <button class="side-tab" id="side-tab-versions" onclick="switchSidePane('versions')"><svg class="i"><use href="#i-tag"/></svg>Versions</button>
+        <button class="side-tab" id="side-tab-clients" onclick="switchSidePane('clients')"><svg class="i"><use href="#i-building"/></svg>Clients</button>
+      </div>
+
+      <!-- Pane techniciens -->
+      <div class="side-pane active" id="side-pane-techs">
+        <div class="status-summary">
+          <div class="stat s-total" onclick="setStatusFilter(this,null)" title="Afficher tous les statuts"><div class="stat-row"><span class="stat-val" id="s-total">0</span><span class="stat-pct" id="sp-total"></span></div><div class="stat-lbl">Total</div></div>
+          <div class="status-bar" id="status-bar" role="img"></div>
+        </div>
+
+        <div class="stat-group">
+          <div class="stat-group-head"><span>À traiter</span><span id="fam-todo"></span></div>
+          <div class="stat s-backlog" onclick="setStatusFilter(this,['Backlog'])"><div class="stat-row"><span class="stat-val" id="s-backlog">0</span><span class="stat-pct" id="sp-backlog"></span></div><div class="stat-lbl">Backlog</div></div>
+          <div class="stat s-todo" onclick="setStatusFilter(this,['À faire'])"><div class="stat-row"><span class="stat-val" id="s-todo">0</span><span class="stat-pct" id="sp-todo"></span></div><div class="stat-lbl">À faire</div></div>
+        </div>
+        <div class="stat-group">
+          <div class="stat-group-head"><span>Actifs</span><span id="fam-active"></span></div>
+          <div class="stat s-blocked" onclick="setStatusFilter(this,['Blocked'])"><div class="stat-row"><span class="stat-val" id="s-blocked">0</span><span class="stat-pct" id="sp-blocked"></span></div><div class="stat-lbl">Blocked</div></div>
+          <div class="stat s-encours" onclick="setStatusFilter(this,['En cours'])"><div class="stat-row"><span class="stat-val" id="s-encours">0</span><span class="stat-pct" id="sp-encours"></span></div><div class="stat-lbl">En cours</div></div>
+          <div class="stat s-revue" onclick="setStatusFilter(this,['Revue en cours'])"><div class="stat-row"><span class="stat-val" id="s-revue">0</span><span class="stat-pct" id="sp-revue"></span></div><div class="stat-lbl">Revue en cours</div></div>
+        </div>
+        <div class="stat-group">
+          <div class="stat-group-head"><span>En attente</span><span id="fam-wait"></span></div>
+          <div class="stat s-pending" onclick="setStatusFilter(this,['Pending Test'])"><div class="stat-row"><span class="stat-val" id="s-pending">0</span><span class="stat-pct" id="sp-pending"></span></div><div class="stat-lbl">Pending Test</div></div>
+          <div class="stat s-psupport" onclick="setStatusFilter(this,['Pending Support'])"><div class="stat-row"><span class="stat-val" id="s-psupport">0</span><span class="stat-pct" id="sp-psupport"></span></div><div class="stat-lbl">Pending Support</div></div>
+          <div class="stat s-pcustomer" onclick="setStatusFilter(this,['Pending Customer'])"><div class="stat-row"><span class="stat-val" id="s-pcustomer">0</span><span class="stat-pct" id="sp-pcustomer"></span></div><div class="stat-lbl">Pending Customer</div></div>
+        </div>
+        <div class="stat-group">
+          <div class="stat-group-head"><span>Clôture</span><span id="fam-closed"></span></div>
+          <div class="stat s-ready" onclick="setStatusFilter(this,['Ready to be Released'])"><div class="stat-row"><span class="stat-val" id="s-ready">0</span><span class="stat-pct" id="sp-ready"></span></div><div class="stat-lbl">Ready to be Released</div></div>
+          <div class="stat s-done" onclick="setStatusFilter(this,['Terminé(e)','Résolu'])"><div class="stat-row"><span class="stat-val" id="s-done">0</span><span class="stat-pct" id="sp-done"></span></div><div class="stat-lbl">Terminé(e)</div></div>
+          <div class="stat s-ceased" onclick="setStatusFilter(this,['Ceased','Rejeté'])"><div class="stat-row"><span class="stat-val" id="s-ceased">0</span><span class="stat-pct" id="sp-ceased"></span></div><div class="stat-lbl">Ceased</div></div>
+        </div>
+
+        <div class="side-section-title">
+          <span>Rapporteurs</span>
+          <span class="pole-legend">
+            <span class="pole-legend-item"><span class="pole-dot pole-apv"></span>APV</span>
+            <span class="pole-legend-item"><span class="pole-dot pole-tech"></span>Tech</span>
+            <span class="pole-legend-item"><span class="pole-dot pole-vno"></span>VN/O</span>
+            <span class="pole-legend-item"><span class="pole-dot pole-compta"></span>Compta</span>
+          </span>
+        </div>
+        <div id="tech-list"></div>
+      </div>
+
+      <!-- Pane versions -->
+      <div class="side-pane" id="side-pane-versions">
+        <div class="ver-subtabs seg-ctl">
+          <button class="ver-subtab active" id="ver-subtab-affected" onclick="switchVerSubpane('affected')"><svg class="i"><use href="#i-bug"/></svg>Affectée</button>
+          <button class="ver-subtab" id="ver-subtab-fixed" onclick="switchVerSubpane('fixed')"><svg class="i"><use href="#i-check"/></svg>Corrigée</button>
+        </div>
+        <div class="ver-subpane active" id="ver-subpane-affected">
+          <div id="versions-list"><div class="ver-empty">Chargez des données pour voir les versions.</div></div>
+        </div>
+        <div class="ver-subpane" id="ver-subpane-fixed">
+          <div id="fixversions-list"><div class="ver-empty">Chargez des données pour voir les versions.</div></div>
+        </div>
+      </div>
+
+      <!-- Pane clients -->
+      <div class="side-pane" id="side-pane-clients">
+        <div id="client-list"><div class="ver-empty">Chargez des données pour voir les clients.</div></div>
+      </div>
+    </aside>
+
+    <!-- Tableau -->
+    <section class="table-card card">
+      <div class="results-head">
+        <div class="results-count">
+          <span class="filter-count" id="jira-count"></span>
+          <span class="filter-raw" id="jira-raw-count"></span>
+        </div>
+        <div class="chips">
+          <span class="filter-badge" id="badge-reporter"   onclick="clearFilter('reporter')"   title="Effacer le filtre rapporteur"><span id="badge-reporter-name"></span><span class="filter-badge-x"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <span class="filter-badge" id="badge-version"    onclick="clearFilter('version')"    title="Effacer le filtre version affectée"><span id="badge-version-name"></span><span class="filter-badge-x"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <span class="filter-badge" id="badge-fixversion" onclick="clearFilter('fixversion')" title="Effacer le filtre version corrigée"><span id="badge-fixversion-name"></span><span class="filter-badge-x"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <span class="filter-badge" id="badge-client"     onclick="clearFilter('client')"     title="Effacer le filtre client"><span id="badge-client-name"></span><span class="filter-badge-x"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <span class="filter-badge" id="badge-status"     onclick="setStatusFilter(null,null)" title="Effacer le filtre statut"><span id="badge-status-name"></span><span class="filter-badge-x"><svg class="i"><use href="#i-x"/></svg></span></span>
+          <select id="f-reporter"   onchange="render()" hidden><option value="">Tous rapporteurs</option></select>
+          <select id="f-version"    onchange="render()" hidden><option value="">Toutes versions</option></select>
+          <select id="f-fixversion" onchange="render()" hidden><option value="">Toutes versions corrigées</option></select>
+          <select id="f-client"     onchange="render()" hidden><option value="">Tous clients</option></select>
+        </div>
+        <div class="menu-anchor">
+          <button class="btn btn-quiet" onclick="toggleColPanel()" id="col-btn"><svg class="i"><use href="#i-columns"/></svg>Modifier l'affichage</button>
+          <div id="col-panel" class="col-panel hidden"></div>
+        </div>
+      </div>
+      <div class="table-area">
+        <table id="jira-table">
+          <thead><tr>
+            <th class="col-created" onclick="sort('created')">Créé le</th>
+            <th class="col-key" onclick="sort('key')">N°</th>
+            <th class="col-type" onclick="sort('type')">Type</th>
+            <th class="col-summary" onclick="sort('summary')">Résumé</th>
+            <th class="col-status" onclick="sort('status')">Statut</th>
+            <th class="col-reporter" onclick="sort('reporter')">Rapporteur</th>
+            <th class="col-assignee" onclick="sort('assignee')">Assigné</th>
+            <th class="col-product" onclick="sort('product')">Produit</th>
+            <th class="col-client" onclick="sort('client')">Client</th>
+            <th class="col-versions" onclick="sort('versions')">Version affectée</th>
+            <th class="col-fixversions" onclick="sort('fixversions')">Version corrigée</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty-state" id="jira-empty" style="display:none"><svg class="i"><use href="#i-inbox"/></svg>Aucun ticket trouvé.</div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ══════════════════════ MODALE READ ME ══════════════════════════════════ -->
+<div class="overlay hidden" id="overlay-readme">
+  <div class="modal readme-modal">
+    <h2><svg class="i"><use href="#i-notes"/></svg>Read me</h2>
+    <p>Historique des évolutions du dashboard.</p>
+    <div class="changelog">
+      <div class="changelog-entry changelog-latest">
+        <div class="changelog-header">
+          <span class="changelog-version">v1.6</span>
+          <span class="changelog-latest-tag">Nouveau</span>
+        </div>
+        <ul class="changelog-list">
+          <li>Équipe I'CAR DMS : seuls les tickets du produit iCar sont chargés depuis Jira, ce qui rend le chargement bien plus rapide</li>
+          <li>Le message de nouveauté ne masque plus les boutons des fenêtres</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.5</span></div>
+        <ul class="changelog-list">
+          <li>Refonte graphique complète de l'interface</li>
+          <li>Ajout d'un thème clair, en plus du thème sombre</li>
+          <li>Statuts regroupés par famille, avec une barre de répartition</li>
+          <li>Tableau plus lisible : colonne triée indiquée, densité réglable depuis « Modifier l'affichage »</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.4</span></div>
+        <ul class="changelog-list">
+          <li>Ajout des recherches personnalisées : enregistrer une combinaison de filtres et la relancer en un clic</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.3</span></div>
+        <ul class="changelog-list">
+          <li>Ajout du filtre Produit dans la recherche avancée</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.2</span></div>
+        <ul class="changelog-list">
+          <li>Le panneau Clients est désormais cliquable, au même titre que les panneaux ACTO et Versions, pour filtrer le tableau</li>
+          <li>Le bouton de chargement a été renommé « Charger »</li>
+          <li>Les raccourcis ont été déplacés dans l'en-tête afin de dégager la barre de recherche</li>
+          <li>Le panneau ACTO permet désormais de sélectionner plusieurs statuts simultanément</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.1</span></div>
+        <ul class="changelog-list">
+          <li>Ajout de la colonne Client dans le tableau</li>
+          <li>Ajout du filtre Client dans la recherche avancée</li>
+        </ul>
+      </div>
+      <div class="changelog-entry">
+        <div class="changelog-header"><span class="changelog-version">v1.0</span></div>
+        <ul class="changelog-list">
+          <li>Bienvenue dans Support Dashboard !</li>
+          <li>Pour signaler un bug : prévenez l'équipe Support.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="secondary" onclick="closeReadme()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE ENREGISTRER RECHERCHE ════════════════════ -->
+<div class="overlay hidden" id="overlay-save-search">
+  <div class="modal">
+    <h2><svg class="i"><use href="#i-bookmark"/></svg>Enregistrer la recherche</h2>
+    <p>Donne-lui un nom pour la retrouver facilement plus tard.</p>
+    <input type="text" id="save-search-name" placeholder="Ex. Backlog I'CAR DMS" maxlength="60" onkeydown="if(event.key==='Enter') confirmSaveSearch()">
+    <div class="modal-footer">
+      <button class="secondary" onclick="closeSaveSearchModal()">Annuler</button>
+      <button class="primary" onclick="confirmSaveSearch()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE SUPPRIMER RECHERCHE ══════════════════════ -->
+<div class="overlay hidden" id="overlay-delete-search">
+  <div class="modal">
+    <h2><svg class="i"><use href="#i-trash"/></svg>Supprimer la recherche</h2>
+    <p>Supprimer « <strong id="delete-search-name"></strong> » ? Cette action est irréversible.</p>
+    <div class="modal-footer">
+      <button class="secondary" onclick="closeDeleteSearchModal()">Annuler</button>
+      <button class="primary danger" onclick="confirmDeleteSearch()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE PURGER LES LISTES ════════════════════════ -->
+<div class="overlay hidden" id="overlay-purge">
+  <div class="modal">
+    <h2><svg class="i"><use href="#i-trash"/></svg>Purger les listes</h2>
+    <p>Purger les listes de rapporteurs, assignés, clients, produits et versions ? Elles sont communes à toute l'équipe : elles seront vidées pour tout le monde (comptes supervision seulement), puis se reconstruiront au prochain chargement de tickets.</p>
+    <div class="modal-footer">
+      <button class="secondary" onclick="closePurgeModal()">Annuler</button>
+      <button class="primary danger" onclick="confirmPurgeKnownValues()">Purger</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE PIN ══════════════════════════════════════ -->
+<div class="overlay hidden" id="overlay-pin">
+  <div class="modal">
+    <h2 id="pin-title"><svg class="i"><use href="#i-lock"/></svg>Code PIN</h2>
+    <p id="pin-subtitle">Entrez votre code PIN pour accéder à la configuration.</p>
+    <div class="pin-inputs" id="pin-inputs">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,0)">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,1)">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,2)">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,3)">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,4)">
+      <input type="password" maxlength="1" inputmode="numeric" oninput="pinInput(this,5)">
+    </div>
+    <div class="alert alert-err" id="pin-err">Code incorrect, réessayez.</div>
+    <div class="modal-footer">
+      <button class="secondary" onclick="closePin()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE CONFIG ═══════════════════════════════════ -->
+<div class="overlay hidden" id="overlay-config">
+  <div class="modal wide">
+    <h2><svg class="i"><use href="#i-gear"/></svg>Configuration</h2>
+    <p>Paramètres sauvegardés localement dans votre navigateur.</p>
+    <div class="modal-tabs seg-ctl">
+      <button class="mtab-btn active" onclick="switchMTab('jira')">Jira</button>
+      <button class="mtab-btn" onclick="switchMTab('pin')">Code PIN</button>
+    </div>
+
+    <div id="mtab-jira" class="mtab-pane active">
+      <div class="row">
+        <div><label for="cfg-domain">Domaine Atlassian</label><input type="text" id="cfg-domain" placeholder="company.atlassian.net"></div>
+        <div><label for="cfg-email">Email</label><input type="email" id="cfg-email" placeholder="toi@example.com"></div>
+      </div>
+      <div class="row">
+        <div><label for="cfg-token">Token API</label><input type="password" id="cfg-token" placeholder="Token Atlassian"></div>
+        <div><label for="cfg-project">Clé projet (optionnel)</label><input type="text" id="cfg-project" placeholder="ex: iCar"></div>
+      </div>
+    </div>
+
+    <div id="mtab-pin" class="mtab-pane">
+      <div class="note">
+        Le PIN est géré via la variable d'environnement <strong>DASHBOARD_PIN</strong> sur Render. Pour le modifier, mettez à jour cette variable dans le dashboard Render.
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="secondary" onclick="closeConfig()">Fermer</button>
+      <button class="primary" onclick="saveConfig()">Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ MODALE RECHERCHE AVANCÉE ════════════════════════ -->
+<div class="overlay hidden" id="overlay-prefilters">
+  <div class="modal pf-modal">
+    <h2><svg class="i"><use href="#i-filter"/></svg>Recherche avancée</h2>
+    <p>Interroge Jira directement sur ces critères, sans tenir compte de la période ni de l'équipe.</p>
+    <div class="pf-scroll-area">
+      <div class="pf-layout">
+        <div class="pf-section">
+          <div class="pf-section-title"><span>Statuts</span><span class="pf-section-count" id="pf-count-status"></span></div>
+          <div class="pf-pills" id="pf-list-status"></div>
+        </div>
+
+        <div class="pf-grid">
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Rapporteurs</span><span class="pf-section-count" id="pf-count-reporter"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('reporter', this.value)"></div>
+            <div class="pf-list" id="pf-list-reporter"><div class="pf-loading">Chargement…</div></div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Assigné</span><span class="pf-section-count" id="pf-count-assignee"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('assignee', this.value)"></div>
+            <div class="pf-list" id="pf-list-assignee"><div class="pf-loading">Chargement…</div></div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Client</span><span class="pf-section-count" id="pf-count-client"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('client', this.value)"></div>
+            <div class="pf-list" id="pf-list-client"><div class="pf-loading">Chargement…</div></div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Produit</span><span class="pf-section-count" id="pf-count-product"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('product', this.value)"></div>
+            <div class="pf-list" id="pf-list-product"><div class="pf-loading">Chargement…</div></div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Version affectée</span><span class="pf-section-count" id="pf-count-version"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('version', this.value)"></div>
+            <div class="pf-list" id="pf-list-version"><div class="pf-loading">Chargement…</div></div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-section-title"><span>Version corrigée</span><span class="pf-section-count" id="pf-count-fixversion"></span></div>
+            <div class="pf-search"><input type="text" placeholder="Rechercher…" oninput="pfFilterList('fixversion', this.value)"></div>
+            <div class="pf-list" id="pf-list-fixversion"><div class="pf-loading">Chargement…</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer modal-footer-split">
+      <div class="modal-footer-group">
+        <button class="secondary" onclick="pfReset()">Réinitialiser</button>
+        <button class="secondary danger-text" onclick="pfPurgeKnownValues()" title="Vide les listes de rapporteurs/assignés/versions mémorisées">Purger les listes</button>
+      </div>
+      <div class="modal-footer-group">
+        <button class="secondary" onclick="closePreFilters()">Annuler</button>
+        <button class="primary" onclick="pfApplyAndLoad()">Rechercher</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ TOAST NOUVEAUTÉ ═════════════════════════════════ -->
+<div class="whatsnew-toast hidden" id="whatsnew-toast">
+  <svg class="i"><use href="#i-spark"/></svg>
+  <div class="whatsnew-body">
+    <div class="whatsnew-title">Nouvelle interface</div>
+    <div class="whatsnew-text">Le dashboard fait peau neuve, avec un thème clair au choix et un tableau plus lisible.</div>
+    <button class="whatsnew-link" onclick="openReadme(); dismissWhatsNew();">Voir le détail</button>
+  </div>
+  <button class="whatsnew-close" onclick="dismissWhatsNew()" title="Fermer"><svg class="i"><use href="#i-x"/></svg></button>
+</div>
+
+<script>
+  // ── Tab navigation ──────────────────────────────────────────────────────────
+
+  function switchMTab(name) {
+    document.querySelectorAll('.mtab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.mtab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('mtab-' + name).classList.add('active');
+    const idx = ['jira','pin'].indexOf(name);
+    document.querySelectorAll('.mtab-btn')[idx].classList.add('active');
+  }
+
+  // ── PIN ─────────────────────────────────────────────────────────────────────
+  function openConfig() {
+    if (!cfgReady) return;
+    if (!CFG.has_pin) { showConfigModal(); return; }
+    clearPinInputs();
+    document.getElementById('pin-err').style.display = 'none';
+    document.getElementById('overlay-pin').classList.remove('hidden');
+    document.querySelector('#pin-inputs input').focus();
+  }
+
+  function closePin() { document.getElementById('overlay-pin').classList.add('hidden'); }
+
+  function openReadme()  { document.getElementById('overlay-readme').classList.remove('hidden'); }
+  function closeReadme() { document.getElementById('overlay-readme').classList.add('hidden'); }
+
+  function clearPinInputs() {
+    document.querySelectorAll('#pin-inputs input').forEach(i => i.value = '');
+  }
+
+  function pinInput(el, idx) {
+    el.value = el.value.replace(/[^0-9]/g, '').slice(-1);
+    const inputs = document.querySelectorAll('#pin-inputs input');
+    if (el.value && idx < 5) inputs[idx + 1].focus();
+    const code = [...inputs].map(i => i.value).join('');
+    if (code.length === 6) checkPin(code);
+  }
+
+  async function checkPin(code) {
+    try {
+      const res  = await fetch('/api/verify-pin', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ pin: code }) });
+      const data = await res.json();
+      if (data.ok) { closePin(); showConfigModal(); return; }
+    } catch { /* réseau KO — refusé */ }
+    document.getElementById('pin-err').style.display = 'block';
+    document.getElementById('pin-inputs').classList.add('pin-shake');
+    setTimeout(() => {
+      document.getElementById('pin-inputs').classList.remove('pin-shake');
+      clearPinInputs();
+      document.querySelector('#pin-inputs input').focus();
+    }, 350);
+  }
+
+  // ── Config ──────────────────────────────────────────────────────────────────
+  let CFG = {}, cfgReady = false;
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function loadServerConfig() {
+    // Nouveau tableau de bord : Jira est joint par la fonction Supabase ; le domaine réel arrive avec les résultats
+    CFG = { jira_domain: 'Jira', jira_email: 'supabase', jira_token: 'supabase', jira_project: '', has_pin: false };
+    cfgReady = true;
+    return;
+    try {
+      const res = await fetch('/api/config');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const srv = await res.json();
+      const saved = JSON.parse(localStorage.getItem('app_config') || '{}');
+      CFG = {
+        jira_domain:  srv.jira_domain  || saved.jira_domain  || '',
+        jira_email:   srv.jira_email   || saved.jira_email   || '',
+        jira_token:   srv.jira_token   || saved.jira_token   || '',
+        jira_project: srv.jira_project || saved.jira_project || '',
+        has_pin:      srv.has_pin,
+      };
+    } catch {
+      try { CFG = JSON.parse(localStorage.getItem('app_config') || '{}'); }
+      catch { CFG = {}; }
+    }
+    cfgReady = true;
+  }
+
+  function showConfigModal() {
+    document.getElementById('cfg-domain').value    = CFG.jira_domain  || '';
+    document.getElementById('cfg-email').value     = CFG.jira_email   || '';
+    document.getElementById('cfg-token').value     = CFG.jira_token   || '';
+    document.getElementById('cfg-project').value   = CFG.jira_project || '';
+    switchMTab('jira');
+    document.getElementById('overlay-config').classList.remove('hidden');
+  }
+
+  function closeConfig() { document.getElementById('overlay-config').classList.add('hidden'); }
+
+  async function saveConfig() {
+    CFG = {
+      jira_domain:  document.getElementById('cfg-domain').value.trim(),
+      jira_email:   document.getElementById('cfg-email').value.trim(),
+      jira_token:   document.getElementById('cfg-token').value.trim(),
+      jira_project: document.getElementById('cfg-project').value.trim(),
+      has_pin:      CFG.has_pin,
+    };
+    localStorage.setItem('app_config', JSON.stringify(CFG));
+    updateHeaderStatus();
+    closeConfig();
+  }
+
+  function syncThemeSwitch() {
+    const theme = document.documentElement.dataset.theme;
+    ['light', 'dark'].forEach(name => {
+      const btn = document.getElementById(`theme-${name}`);
+      btn.classList.toggle('active', name === theme);
+      btn.setAttribute('aria-pressed', name === theme);
+    });
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('theme', theme); } catch {}
+    syncThemeSwitch();
+  }
+
+  function setDensity(value) {
+    document.documentElement.dataset.density = value;
+    try { localStorage.setItem('density', value); } catch {}
+    buildColPanel();
+  }
+
+  function updateHeaderStatus() {
+    const ok = !!(CFG.jira_domain && CFG.jira_token);
+    const el = document.getElementById('hdr-status');
+    el.textContent = ok ? CFG.jira_domain : 'Non configuré';
+    el.title = ok ? `Connecté à ${CFG.jira_domain}` : '';
+    el.className = 'cfg-status' + (ok ? '' : ' warn');
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    syncThemeSwitch();
+    await loadServerConfig();
+    updateHeaderStatus();
+    initResizable();
+    document.getElementById('team-scope').value = reporterScope;
+    renderPfAllLists();
+    chargerValeursPartagees(); // listes communes à l'équipe (019), sans bloquer le premier chargement
+    if (CFG.jira_domain && CFG.jira_token) {
+      document.getElementById('period').value = '7';
+      loadBugs();
+    } else {
+      document.getElementById('jira-welcome').hidden = false;
+    }
+    maybeShowWhatsNew();
+  });
+
+  const WHATSNEW_KEY     = 'whatsnew_seen';
+  const WHATSNEW_VERSION = 'v1.5';
+
+  function maybeShowWhatsNew() {
+    try {
+      if (localStorage.getItem(WHATSNEW_KEY) === WHATSNEW_VERSION) return;
+    } catch { return; }
+    document.getElementById('whatsnew-toast').classList.remove('hidden');
+  }
+
+  function dismissWhatsNew() {
+    document.getElementById('whatsnew-toast').classList.add('hidden');
+    try { localStorage.setItem(WHATSNEW_KEY, WHATSNEW_VERSION); } catch {}
+  }
+
+  // ── Colonnes ────────────────────────────────────────────────────────────────
+  const COL_DEFS = [
+    { id: 'created',  label: 'Créé le',          width: '118px' },
+    { id: 'key',      label: 'N°',               width: '110px' },
+    { id: 'type',     label: 'Type',             width: '90px' },
+    { id: 'summary',  label: 'Résumé',           width: '' },
+    { id: 'status',   label: 'Statut',           width: '180px' },
+    { id: 'reporter', label: 'Rapporteur',       width: '150px' },
+    { id: 'assignee', label: 'Assigné',          width: '150px' },
+    { id: 'product',  label: 'Produit',          width: '110px' },
+    { id: 'client',   label: 'Client',           width: '130px' },
+    { id: 'versions',    label: 'Version affectée', width: '130px' },
+    { id: 'fixversions', label: 'Version corrigée', width: '130px' },
+  ];
+
+  function loadColPrefs() {
+    try { return JSON.parse(localStorage.getItem('col_prefs') || '{}'); } catch { return {}; }
+  }
+
+  function saveColPrefs(prefs) {
+    localStorage.setItem('col_prefs', JSON.stringify(prefs));
+  }
+
+  function loadColWidths() {
+    try { return JSON.parse(localStorage.getItem('col_widths') || '{}'); } catch { return {}; }
+  }
+
+  function saveColWidths(widths) {
+    localStorage.setItem('col_widths', JSON.stringify(widths));
+  }
+
+  const SUMMARY_MIN_WIDTH = 340;
+
+  // La largeur du tableau = somme exacte des colonnes visibles (calculée en JS),
+  // au lieu de laisser table-layout:fixed deviner avec width:100% — ce qui forçait
+  // le navigateur à redistribuer l'écart sur toutes les colonnes à chaque resize.
+  // Exception : tant que "Résumé" n'a pas été redimensionnée elle reste sans largeur,
+  // et remplit seule l'espace disponible (les autres colonnes ne bougent pas).
+  function syncTableWidth() {
+    let sum = 0, hasFluid = false;
+    document.querySelectorAll('#jira-table thead th').forEach(th => {
+      if (th.style.display === 'none') return;
+      const w = parseFloat(th.style.width);
+      if (isNaN(w)) { hasFluid = true; sum += SUMMARY_MIN_WIDTH; }
+      else sum += w;
+    });
+    const table = document.getElementById('jira-table');
+    if (!table || !sum) return;
+    table.style.minWidth = sum + 'px';
+    table.style.width = hasFluid ? '100%' : sum + 'px';
+  }
+
+  function applyColumns() {
+    const prefs  = loadColPrefs();
+    const widths = loadColWidths();
+
+    COL_DEFS.forEach(c => {
+      const hidden = prefs[c.id] === false;
+      document.querySelectorAll(`.col-${c.id}`).forEach(el => {
+        el.style.display = hidden ? 'none' : '';
+        if (el.tagName === 'TH') {
+          el.style.width = widths[c.id] || c.width || '';
+        }
+      });
+    });
+
+    syncTableWidth();
+  }
+
+  function clearFilter(type) {
+    document.getElementById(`f-${type}`).value = '';
+    render();
+  }
+
+  let activeStatusTiles = new Map(); // tile <el> -> ses statuts Jira, pour la sélection multiple
+
+  function updateStatusBadge() {
+    const badge = document.getElementById('badge-status');
+    if (!activeStatusTiles.size) { badge.classList.remove('visible'); return; }
+    const tiles  = [...activeStatusTiles.keys()];
+    const labels = tiles.map(e => e.querySelector('.stat-lbl').textContent);
+    document.getElementById('badge-status-name').textContent = labels.length > 2 ? `${labels.length} statuts` : labels.join(' + ');
+    const statClass = [...tiles[0].classList].find(c => c.startsWith('s-') && c !== 'stat-active');
+    badge.className = `filter-badge visible ${statClass}`;
+  }
+
+  // Sélection multiple : cliquer une tuile l'ajoute/la retire de la sélection ; "Total" efface tout.
+  function setStatusFilter(el, statuses) {
+    if (!statuses) {
+      activeStatusTiles.clear();
+      document.querySelectorAll('#side-pane-techs .stat').forEach(s => s.classList.remove('stat-active'));
+      filterStatus = null;
+      updateStatusBadge();
+      render();
+      return;
+    }
+    if (activeStatusTiles.has(el)) {
+      activeStatusTiles.delete(el);
+      el.classList.remove('stat-active');
+    } else {
+      activeStatusTiles.set(el, statuses);
+      el.classList.add('stat-active');
+    }
+    filterStatus = activeStatusTiles.size ? [...activeStatusTiles.values()].flat() : null;
+    updateStatusBadge();
+    render();
+  }
+
+  function switchVerSubpane(id) {
+    document.querySelectorAll('.ver-subpane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.ver-subtab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`ver-subpane-${id}`).classList.add('active');
+    document.getElementById(`ver-subtab-${id}`).classList.add('active');
+  }
+
+  function switchSidePane(id) {
+    document.querySelectorAll('.side-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.side-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`side-pane-${id}`).classList.add('active');
+    document.getElementById(`side-tab-${id}`).classList.add('active');
+  }
+
+  function toggleColPanel() {
+    const panel = document.getElementById('col-panel');
+    if (panel.classList.contains('hidden')) {
+      buildColPanel();
+      panel.classList.remove('hidden');
+    } else {
+      panel.classList.add('hidden');
+    }
+  }
+
+  function buildColPanel() {
+    const prefs = loadColPrefs();
+    const panel = document.getElementById('col-panel');
+    const items = COL_DEFS.map(c => {
+      const checked = prefs[c.id] !== false;
+      return `<div class="col-item">
+        <input type="checkbox" id="chk-${c.id}" ${checked ? 'checked' : ''} onchange="toggleColVisibility('${c.id}', this.checked)">
+        <label for="chk-${c.id}">${c.label}</label>
+      </div>`;
+    }).join('');
+    const density = document.documentElement.dataset.density;
+    panel.innerHTML = `
+      <div class="col-panel-title">Colonnes visibles</div>
+      ${items}
+      <div class="menu-sep"></div>
+      <div class="col-item col-item-danger" onclick="resetColWidths()">
+        <svg class="i"><use href="#i-reset"/></svg><span>Réinitialiser les largeurs</span>
+      </div>`;
+  }
+
+  function resetColWidths() {
+    localStorage.removeItem('col_widths');
+    applyColumns();
+  }
+
+  const SAVED_SEARCHES_KEY = 'saved_searches';
+
+  function loadSavedSearches() {
+    try { return JSON.parse(localStorage.getItem(SAVED_SEARCHES_KEY) || '[]'); } catch { return []; }
+  }
+
+  function saveSavedSearchesList(list) {
+    try { localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(list)); } catch {}
+  }
+
+  function toggleSavedPanel() {
+    const panel = document.getElementById('saved-panel');
+    if (panel.classList.contains('hidden')) {
+      buildSavedPanel();
+      panel.classList.remove('hidden');
+    } else {
+      panel.classList.add('hidden');
+    }
+  }
+
+  function buildSavedPanel() {
+    const panel = document.getElementById('saved-panel');
+    const list = loadSavedSearches();
+    const items = list.length
+      ? list.map(s => `
+        <div class="col-item" onclick="applySavedSearch('${s.id}')">
+          <span class="col-item-name">${escHtml(s.name)}</span>
+          <span class="saved-delete" onclick="event.stopPropagation(); deleteSavedSearch('${s.id}', '${escHtml(s.name).replace(/'/g, "\\'")}')" title="Supprimer"><svg class="i"><use href="#i-trash"/></svg></span>
+        </div>`).join('')
+      : '<div class="col-item col-item-empty">Aucune recherche enregistrée</div>';
+    panel.innerHTML = `
+      <div class="col-panel-title">Recherches enregistrées</div>
+      ${items}
+      <div class="menu-sep"></div>
+      <div class="col-item col-item-action" onclick="openSaveSearchModal()">
+        <svg class="i"><use href="#i-plus"/></svg><span>Enregistrer la recherche actuelle</span>
+      </div>`;
+  }
+
+  function openSaveSearchModal() {
+    document.getElementById('saved-panel').classList.add('hidden');
+    const input = document.getElementById('save-search-name');
+    input.value = '';
+    document.getElementById('overlay-save-search').classList.remove('hidden');
+    setTimeout(() => input.focus(), 0);
+  }
+
+  function closeSaveSearchModal() {
+    document.getElementById('overlay-save-search').classList.add('hidden');
+  }
+
+  function confirmSaveSearch() {
+    const name = document.getElementById('save-search-name').value.trim();
+    if (!name) return;
+    const advanced = pfCount() > 0;
+    const list = loadSavedSearches();
+    list.unshift({
+      id: Date.now().toString(),
+      name,
+      search: document.getElementById('search').value,
+      advanced,
+      period: document.getElementById('period').value,
+      dateFrom: document.getElementById('date-from').value,
+      dateTo: document.getElementById('date-to').value,
+      reporterScope,
+      preFilters: advanced ? JSON.parse(JSON.stringify(preFilters)) : null,
+    });
+    saveSavedSearchesList(list);
+    closeSaveSearchModal();
+  }
+
+  function applySavedSearch(id) {
+    const s = loadSavedSearches().find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('saved-panel').classList.add('hidden');
+
+    document.getElementById('search').value = s.search || '';
+    document.getElementById('period').value = s.period || '7';
+    toggleCustomDates();
+    if (s.period === 'custom') {
+      document.getElementById('date-from').value = s.dateFrom || '';
+      document.getElementById('date-to').value = s.dateTo || '';
+    }
+    if (s.reporterScope && s.reporterScope !== reporterScope) {
+      reporterScope = s.reporterScope;
+      localStorage.setItem('reporter_scope', reporterScope);
+    }
+    document.getElementById('team-scope').value = reporterScope;
+
+    preFilters = (s.advanced && s.preFilters)
+      ? JSON.parse(JSON.stringify(s.preFilters))
+      : { status: [], reporter: [], assignee: [], version: [], fixversion: [], client: [], product: [] };
+    updatePfButton();
+
+    loadBugs();
+  }
+
+  let pendingDeleteId = null;
+
+  function deleteSavedSearch(id, name) {
+    pendingDeleteId = id;
+    document.getElementById('delete-search-name').textContent = name;
+    document.getElementById('overlay-delete-search').classList.remove('hidden');
+  }
+
+  function closeDeleteSearchModal() {
+    document.getElementById('overlay-delete-search').classList.add('hidden');
+    pendingDeleteId = null;
+  }
+
+  function confirmDeleteSearch() {
+    if (!pendingDeleteId) return;
+    const list = loadSavedSearches().filter(x => x.id !== pendingDeleteId);
+    saveSavedSearchesList(list);
+    closeDeleteSearchModal();
+    buildSavedPanel();
+  }
+
+  function setReporterScope(scope) {
+    if (reporterScope === scope) return;
+    reporterScope = scope;
+    localStorage.setItem('reporter_scope', scope);
+    if (CFG.jira_domain && CFG.jira_token) loadBugs();
+  }
+
+  function toggleColVisibility(id, visible) {
+    const prefs = loadColPrefs();
+    prefs[id] = visible;
+    saveColPrefs(prefs);
+    applyColumns();
+  }
+
+  document.addEventListener('click', e => {
+    const panel = document.getElementById('col-panel');
+    if (panel && !panel.classList.contains('hidden') && !e.target.closest('#col-panel') && !e.target.closest('#col-btn')) {
+      panel.classList.add('hidden');
+    }
+    const savedPanel = document.getElementById('saved-panel');
+    if (savedPanel && !savedPanel.classList.contains('hidden') && !e.target.closest('#saved-panel') && !e.target.closest('#saved-btn')) {
+      savedPanel.classList.add('hidden');
+    }
+  });
+
+  // ── Jira ────────────────────────────────────────────────────────────────────
+  function toggleCustomDates() {
+    const custom = document.getElementById('period').value === 'custom';
+    const el = document.getElementById('custom-dates');
+    el.style.display = custom ? 'flex' : 'none';
+  }
+
+  let all = [], sortCol = 'created', sortAsc = false, filterStatus = null;
+  let reporterScope = localStorage.getItem('reporter_scope') || 'team';
+
+  function filterByVersion(name) {
+    const sel = document.getElementById('f-version');
+    sel.value = (sel.value === name) ? '' : name;
+    render();
+  }
+
+  function filterByFixVersion(name) {
+    const sel = document.getElementById('f-fixversion');
+    sel.value = (sel.value === name) ? '' : name;
+    render();
+  }
+
+  function filterByTech(name) {
+    const sel = document.getElementById('f-reporter');
+    sel.value = (sel.value === name) ? '' : name;
+    render();
+  }
+
+  function filterByClient(name) {
+    const sel = document.getElementById('f-client');
+    sel.value = (sel.value === name) ? '' : name;
+    render();
+  }
+
+  const ALLOWED_REPORTERS = [
+    'Fabrice CIROT','Christophe MORLEGHEM','Sophie DUPONT','Jeyson ADELLE',
+    'Freddy KIFFER','Antoine LANCELOT','Raphael RIGAUD','Hanh NGUYEN',
+    'Sylvie RODRIGUES','Luc MENARD','Thierry ANTOINE','Martin Gasque','David LECOSSIER',
+    'Astrid Bougrier','Diogo RIBEIRO DA COSTA'
+  ].map(n => n.toLowerCase());
+
+  const POLES = {
+    'christophe morleghem': 'APV',
+    'sophie dupont':        'APV',
+    'jeyson adelle':        'APV',
+    'freddy kiffer':        'APV',
+    'antoine lancelot':     'APV',
+    'raphael rigaud':       'APV',
+    'hanh nguyen':          'Tech',
+    'diogo ribeiro da costa': 'Tech',
+    'sylvie rodrigues':     'VN/O',
+    'astrid bougrier':      'VN/O',
+    'luc menard':           'Compta',
+    'thierry antoine':      'APV',
+    'martin gasque':        'Tech',
+    'david lecossier':      'Compta',
+  };
+
+  const POLE_CLASSES = { 'APV': 'pole-apv', 'Tech': 'pole-tech', 'VN/O': 'pole-vno', 'Compta': 'pole-compta' };
+  const poleClass = name => POLE_CLASSES[POLES[name.toLowerCase()]] || '';
+
+  const GROUP_ORDER = ['Sans version', 'ICAR', 'ICOM', 'DMS Gateway', 'Autre'];
+  const groupOf = v => {
+    if (v === 'Sans version')        return 'Sans version';
+    if (v.startsWith('ICAR'))        return 'ICAR';
+    if (v.startsWith('ICOM'))        return 'ICOM';
+    if (v.startsWith('DMS Gateway')) return 'DMS Gateway';
+    return 'Autre';
+  };
+  const parseVer = s => s.replace(/^[^\d]*/, '').split('.').map(p => { const n = parseInt(p, 10); return isNaN(n) ? p.toLowerCase() : n; });
+  const cmpVer = (a, b) => { const pa = parseVer(a), pb = parseVer(b); for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const va = pa[i] ?? 0, vb = pb[i] ?? 0; if (va < vb) return -1; if (va > vb) return 1; } return 0; };
+
+  function buildVersionOptions() {
+    const buildOpts = (field, selId, emptyLabel) => {
+      const groups = {};
+      all.forEach(b => {
+        const vers = b[field] && b[field] !== '-' ? b[field].split(', ') : ['Sans version'];
+        vers.forEach(v => { const t = v.trim(); const g = groupOf(t); (groups[g] ||= new Set()).add(t); });
+      });
+      const sel = document.getElementById(selId);
+      const prevValue = sel.value;
+      sel.innerHTML = `<option value="">${emptyLabel}</option>` + GROUP_ORDER
+        .filter(g => groups[g]?.size)
+        .map(g => {
+          const opts = [...groups[g]].sort((a, b) => a === 'Sans version' ? 1 : b === 'Sans version' ? -1 : cmpVer(b, a))
+            .map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+          return `<optgroup label="${g}">${opts}</optgroup>`;
+        }).join('');
+      if (prevValue && [...sel.options].some(o => o.value === prevValue)) sel.value = prevValue;
+    };
+    buildOpts('versions',    'f-version',    'Toutes versions');
+    buildOpts('fixversions', 'f-fixversion', 'Toutes versions corrigées');
+  }
+
+  const STATUS_CLASSES = {
+    'Backlog':               'sb-grey',
+    'À faire':               'sb-grey',
+    'Ready to be Released':  'sb-green',
+    'Terminé(e)':            'sb-green',
+    'Pending Test':          'sb-blue',
+    'Ceased':                'sb-green',
+    'Rejeté':                'sb-green',
+    'Résolu':                'sb-green',
+    'En cours':              'sb-blue',
+    'Blocked':               'sb-blue',
+    'Revue en cours':        'sb-blue',
+    'Pending Customer':      'sb-blue',
+    'Pending IT':            'sb-muted',
+    'Pending Support':       'sb-blue',
+  };
+
+  const PF_STATUSES = ['Backlog','À faire','Pending Support','Pending Customer','Pending IT','Pending Test','En cours','Blocked','Revue en cours','Ready to be Released','Terminé(e)','Ceased','Rejeté','Résolu'];
+  const KNOWN_VALUES_KEY = 'pf_known_values_v2';
+
+  function loadKnownValues() {
+    try {
+      const raw = localStorage.getItem(KNOWN_VALUES_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return { reporters: [], assignees: [], versions: [], fixversions: [], clients: [], products: [] };
+  }
+
+  let knownValues = loadKnownValues();
+  if (!knownValues.clients)  knownValues.clients = [];
+  if (!knownValues.products) knownValues.products = [];
+
+  // ── Listes partagées par toute l'équipe (09/12, table Supabase tdb_jira_valeurs, mise à jour 019) ──
+  // Au chargement de la page, la liste commune est lue et remplace celle du navigateur ; les valeurs que ce navigateur
+  // connaissait déjà et qui manquent dans la table y sont ajoutées. Chaque chargement de tickets ajoute ensuite les
+  // valeurs nouvelles (seulement celles-là). Le navigateur garde une copie (localStorage) : sans la table, la page marche
+  // comme avant.
+  const TYPES_KV = { reporter: 'reporters', assignee: 'assignees', version: 'versions', fixversion: 'fixversions', client: 'clients', product: 'products' };
+  const PERSONNES = ['reporter', 'assignee'];
+  let partageOk = true;
+
+  function trierKnownValues() {
+    knownValues.reporters.sort((a, b) => a.name.localeCompare(b.name));
+    knownValues.assignees.sort((a, b) => a.name.localeCompare(b.name));
+    knownValues.versions.sort((a, b) => cmpVer(b, a));
+    knownValues.fixversions.sort((a, b) => cmpVer(b, a));
+    knownValues.clients.sort((a, b) => a.localeCompare(b));
+    knownValues.products.sort((a, b) => a.localeCompare(b));
+    try { localStorage.setItem(KNOWN_VALUES_KEY, JSON.stringify(knownValues)); } catch {}
+  }
+
+  // Ajoute des valeurs { type, valeur, libelle } à knownValues (sans doublon) ; renvoie celles qui étaient nouvelles.
+  // Sets pour une dédup en O(1), sensible dès que les listes deviennent grosses (des centaines d'entrées).
+  function ajouterValeurs(lignes) {
+    const vus = {};
+    for (const [type, k] of Object.entries(TYPES_KV)) vus[type] = new Set(knownValues[k].map(x => PERSONNES.includes(type) ? x.id : x));
+    const nouvelles = [];
+    for (const l of lignes) {
+      const k = TYPES_KV[l.type], v = String(l.valeur || '').trim(), lib = String(l.libelle || '').trim();
+      if (!k || !v || !lib || lib === '-' || vus[l.type].has(v)) continue;
+      vus[l.type].add(v);
+      knownValues[k].push(PERSONNES.includes(l.type) ? { id: v, name: lib } : v);
+      nouvelles.push({ type: l.type, valeur: v, libelle: lib });
+    }
+    return nouvelles;
+  }
+  const lignesDe = kv => [
+    ...kv.reporters.map(r => ({ type: 'reporter', valeur: r.id, libelle: r.name })),
+    ...kv.assignees.map(r => ({ type: 'assignee', valeur: r.id, libelle: r.name })),
+    ...['version', 'fixversion', 'client', 'product'].flatMap(t => kv[TYPES_KV[t]].map(v => ({ type: t, valeur: v, libelle: v }))),
+  ];
+
+  // Envoi des valeurs nouvelles dans la table (une ligne existante n'est pas modifiée)
+  async function envoyerValeurs(nouvelles) {
+    if (!partageOk || !nouvelles.length) return;
+    for (let i = 0; i < nouvelles.length; i += 500) {
+      const { error } = await db.from('tdb_jira_valeurs').upsert(nouvelles.slice(i, i + 500), { onConflict: 'type,valeur', ignoreDuplicates: true });
+      if (error) { console.warn('Listes partagées non enregistrées :', error.message); return; }
+    }
+  }
+
+  // Lecture de la liste commune (par pages de 1000 lignes : limite de Supabase)
+  async function chargerValeursPartagees() {
+    try {
+      const lignes = [];
+      for (let i = 0; ; i += 1000) {
+        const { data, error } = await db.from('tdb_jira_valeurs').select('type,valeur,libelle').order('type').order('valeur').range(i, i + 999);
+        if (error) throw error;
+        lignes.push(...data);
+        if (data.length < 1000) break;
+      }
+      const locales = lignesDe(knownValues);
+      knownValues = { reporters: [], assignees: [], versions: [], fixversions: [], clients: [], products: [] };
+      ajouterValeurs(lignes);
+      const manquantes = ajouterValeurs(locales); // connues de ce navigateur, absentes de la table
+      trierKnownValues();
+      renderPfAllLists();
+      await envoyerValeurs(manquantes);
+    } catch (e) {
+      partageOk = false; // table absente ou inaccessible : listes du navigateur seulement
+      console.warn('Listes partagées non lues (table tdb_jira_valeurs, mise à jour 019) :', e.message || e);
+    }
+  }
+
+  function mergeKnownValues() {
+    const lignes = [];
+    const morceaux = s => s && s !== '-' ? s.split(', ').map(v => v.trim()) : [];
+    all.forEach(b => {
+      lignes.push({ type: 'reporter', valeur: b.reporterId, libelle: b.reporter });
+      lignes.push({ type: 'assignee', valeur: b.assigneeId, libelle: b.assignee });
+      morceaux(b.versions).forEach(v => lignes.push({ type: 'version', valeur: v, libelle: v }));
+      morceaux(b.fixversions).forEach(v => lignes.push({ type: 'fixversion', valeur: v, libelle: v }));
+      morceaux(b.client).forEach(v => lignes.push({ type: 'client', valeur: v, libelle: v }));
+      if (b.product && b.product !== '-') lignes.push({ type: 'product', valeur: b.product, libelle: b.product });
+    });
+    const nouvelles = ajouterValeurs(lignes);
+    trierKnownValues();
+    envoyerValeurs(nouvelles); // sans attendre : l'affichage n'en dépend pas
+  }
+
+  let preFilters = { status: [], reporter: [], assignee: [], version: [], fixversion: [], client: [], product: [] };
+  let lastLoadWasAdvanced = false;
+
+  function pfCount() {
+    return Object.values(preFilters).reduce((n, arr) => n + arr.length, 0);
+  }
+
+  function updatePfButton() {
+    const n = pfCount();
+    document.getElementById('pf-btn-count').textContent = n || '';
+  }
+
+  function updatePfCount(key) {
+    const el = document.getElementById(`pf-count-${key}`);
+    if (el) el.textContent = preFilters[key].length ? String(preFilters[key].length) : '';
+  }
+
+  function pfItemHtml(key, it, id) {
+    const checked = preFilters[key].includes(it.value);
+    return `<div class="pf-item" data-label="${escHtml(it.label.toLowerCase())}">
+      <input type="checkbox" id="${id}" data-key="${key}" data-value="${escHtml(it.value)}" ${checked ? 'checked' : ''} onchange="pfToggle(this)">
+      <label for="${id}">${escHtml(it.label)}</label>
+    </div>`;
+  }
+
+  function renderPfList(key, items, emptyMsg) {
+    const box = document.getElementById(`pf-list-${key}`);
+    if (!items.length) { box.innerHTML = `<div class="pf-empty">${emptyMsg || 'Aucun élément'}</div>`; return; }
+    box.innerHTML = items.map((it, idx) => pfItemHtml(key, it, `pf-${key}-${idx}`)).join('');
+    updatePfCount(key);
+  }
+
+  const PF_VERSION_GROUP_ORDER = ['ICAR', 'ICOM', 'DMS Gateway', 'Autre'];
+
+  function renderPfGroupedList(key, items, emptyMsg) {
+    const box = document.getElementById(`pf-list-${key}`);
+    if (!items.length) { box.innerHTML = `<div class="pf-empty">${emptyMsg || 'Aucun élément'}</div>`; return; }
+    const groups = {};
+    items.forEach(it => { const g = groupOf(it.value) === 'Sans version' ? 'Autre' : groupOf(it.value); (groups[g] ||= []).push(it); });
+    box.innerHTML = PF_VERSION_GROUP_ORDER.filter(g => groups[g]?.length).map(g => {
+      const rows = groups[g].map((it, idx) => pfItemHtml(key, it, `pf-${key}-${g}-${idx}`.replace(/\s+/g, ''))).join('');
+      return `<div class="pf-group-label">${escHtml(g)}</div>${rows}`;
+    }).join('');
+    updatePfCount(key);
+  }
+
+  function pfToggle(el) {
+    const key = el.dataset.key, value = el.dataset.value;
+    const arr = preFilters[key];
+    const i = arr.indexOf(value);
+    if (el.checked && i === -1) arr.push(value);
+    else if (!el.checked && i !== -1) arr.splice(i, 1);
+    updatePfCount(key);
+    updatePfButton();
+  }
+
+  function renderPfPills(key, items) {
+    const box = document.getElementById(`pf-list-${key}`);
+    if (!items.length) { box.innerHTML = '<div class="pf-empty">Aucun élément</div>'; return; }
+    box.innerHTML = items.map(it => {
+      const active = preFilters[key].includes(it.value);
+      return `<span class="pf-pill ${STATUS_CLASSES[it.value] || 'sb-muted'}${active ? ' active' : ''}" data-key="${key}" data-value="${escHtml(it.value)}" onclick="pfTogglePill(this)">${escHtml(it.label)}</span>`;
+    }).join('');
+    updatePfCount(key);
+  }
+
+  function pfTogglePill(el) {
+    const key = el.dataset.key, value = el.dataset.value;
+    const arr = preFilters[key];
+    const i = arr.indexOf(value);
+    if (i === -1) { arr.push(value); el.classList.add('active'); }
+    else { arr.splice(i, 1); el.classList.remove('active'); }
+    updatePfCount(key);
+    updatePfButton();
+  }
+
+  function pfFilterList(key, query) {
+    const q = query.trim().toLowerCase();
+    document.querySelectorAll(`#pf-list-${key} .pf-item`).forEach(item => {
+      item.style.display = !q || item.dataset.label.includes(q) ? '' : 'none';
+    });
+  }
+
+  function pfReset() {
+    preFilters = { status: [], reporter: [], assignee: [], version: [], fixversion: [], client: [], product: [] };
+    document.querySelectorAll('#overlay-prefilters input[type=checkbox]').forEach(c => c.checked = false);
+    document.querySelectorAll('#overlay-prefilters .pf-pill').forEach(p => p.classList.remove('active'));
+    ['status','reporter','assignee','version','fixversion','client','product'].forEach(updatePfCount);
+    updatePfButton();
+  }
+
+  // Reconstruit le contenu des sections à partir de knownValues. Coûteux si les listes
+  // sont grosses (des centaines de rapporteurs/versions accumulés) : n'appeler que quand
+  // les données changent (fin de chargement, purge), jamais juste pour ouvrir la modale.
+  function renderPfAllLists() {
+    const notLoadedMsg = 'Aucun élément — chargez des tickets au moins une fois pour peupler cette liste.';
+    renderPfPills('status',     PF_STATUSES.map(s => ({ value: s, label: s })));
+    renderPfList('reporter',    knownValues.reporters.map(r => ({ value: r.id, label: r.name })), notLoadedMsg);
+    renderPfList('assignee',    knownValues.assignees.map(a => ({ value: a.id, label: a.name })), notLoadedMsg);
+    renderPfList('client',      knownValues.clients.map(c => ({ value: c, label: c })), notLoadedMsg);
+    renderPfList('product',     knownValues.products.map(p => ({ value: p, label: p })), notLoadedMsg);
+    renderPfGroupedList('version',     knownValues.versions.map(v => ({ value: v, label: v })), notLoadedMsg);
+    renderPfGroupedList('fixversion',  knownValues.fixversions.map(v => ({ value: v, label: v })), notLoadedMsg);
+  }
+
+  function pfPurgeKnownValues() { document.getElementById('overlay-purge').classList.remove('hidden'); }
+  function closePurgeModal()    { document.getElementById('overlay-purge').classList.add('hidden'); }
+
+  async function confirmPurgeKnownValues() {
+    closePurgeModal();
+    // Listes partagées (019) : la purge vide la table pour toute l'équipe ; réservée au profil supervision (règle de la
+    // table). Pour un autre profil, rien n'est effacé et la liste commune est simplement relue.
+    if (partageOk) {
+      const { data, error } = await db.from('tdb_jira_valeurs').delete().neq('type', '').select('type');
+      if (error || !data || !data.length) {
+        await chargerValeursPartagees();
+        alert(error ? 'Purge impossible : ' + error.message : 'Purge réservée aux comptes supervision : les listes sont communes à toute l\'équipe.');
+        return;
+      }
+    }
+    knownValues = { reporters: [], assignees: [], versions: [], fixversions: [], clients: [], products: [] };
+    try { localStorage.removeItem(KNOWN_VALUES_KEY); } catch {}
+    preFilters.reporter = [];
+    preFilters.assignee = [];
+    preFilters.version = [];
+    preFilters.fixversion = [];
+    preFilters.client = [];
+    preFilters.product = [];
+    renderPfAllLists();
+    updatePfButton();
+  }
+
+  function openPreFilters() {
+    if (!CFG.jira_domain || !CFG.jira_token) {
+      document.getElementById('jira-err').textContent = 'Configuration manquante — cliquez sur Configuration.';
+      document.getElementById('jira-err').style.display = 'block';
+      return;
+    }
+    document.getElementById('overlay-prefilters').classList.remove('hidden');
+  }
+
+  function closePreFilters() {
+    document.getElementById('overlay-prefilters').classList.add('hidden');
+  }
+
+  function pfApplyAndLoad() {
+    closePreFilters();
+    updatePfButton();
+    loadBugs();
+  }
+
+  // Valeur(s) exacte(s) du champ Jira "Produit" (customfield_10136) pour l'équipe I'CAR DMS
+  const ICAR_PRODUCTS = ['iCar'];
+
+  let loadingAbort = null;
+
+  function parseIssues(issues, domain) {
+    return issues.map(i => ({
+      key:         i.key,
+      type:        i.fields.issuetype?.name || '',
+      summary:     i.fields.summary || '',
+      status:      i.fields.status?.name || '-',
+      reporter:    i.fields.reporter?.displayName || '-',
+      reporterId:  i.fields.reporter?.accountId || null,
+      assignee:    i.fields.assignee?.displayName || '-',
+      assigneeId:  i.fields.assignee?.accountId || null,
+      product:     i.fields.customfield_10136?.value || '-',
+      client:      (i.fields.customfield_10263 || []).map(o => o.value).join(', ') || '-',
+      versions:    (i.fields.versions    || []).map(v => v.name).join(', ') || '-',
+      fixversions: (i.fields.fixVersions || []).map(v => v.name).join(', ') || '-',
+      created:     i.fields.created || '',
+      url:         `https://${domain}/browse/${i.key}`
+    }));
+  }
+
+  function finalizeLoad() {
+    mergeKnownValues();
+    renderPfAllLists();
+    const presentReporters = [...new Set(all.map(b => b.reporter).filter(r => r !== '-'))];
+    const reporters = (lastLoadWasAdvanced || reporterScope === 'all' || reporterScope === 'icar' ? presentReporters : presentReporters.filter(r => ALLOWED_REPORTERS.includes(r.toLowerCase()))).sort();
+    const sel = document.getElementById('f-reporter');
+    sel.innerHTML = '<option value="">Tous rapporteurs</option>'
+      + reporters.map(r => `<option value="${escHtml(r)}">${escHtml(r)}</option>`).join('');
+
+    const presentClients = [...new Set(all.flatMap(b => b.client && b.client !== '-' ? b.client.split(', ').map(c => c.trim()) : []))].sort();
+    const selC = document.getElementById('f-client');
+    selC.innerHTML = '<option value="">Tous clients</option>'
+      + presentClients.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')
+      + '<option value="Sans client">Sans client</option>';
+
+    buildVersionOptions();
+    updateAdvancedBanner();
+  }
+
+  function updateAdvancedBanner() {
+    const banner = document.getElementById('pf-active-banner');
+    if (!lastLoadWasAdvanced || pfCount() === 0) { banner.classList.remove('visible'); return; }
+    const nameOf = (arr, id) => arr.find(x => x.id === id)?.name || id;
+    const parts = [];
+    if (preFilters.status.length)     parts.push(`<b>Statut</b> ${escHtml(preFilters.status.join(', '))}`);
+    if (preFilters.reporter.length)   parts.push(`<b>Rapporteur</b> ${escHtml(preFilters.reporter.map(id => nameOf(knownValues.reporters, id)).join(', '))}`);
+    if (preFilters.assignee.length)   parts.push(`<b>Assigné</b> ${escHtml(preFilters.assignee.map(id => nameOf(knownValues.assignees, id)).join(', '))}`);
+    if (preFilters.client.length)     parts.push(`<b>Client</b> ${escHtml(preFilters.client.join(', '))}`);
+    if (preFilters.product.length)    parts.push(`<b>Produit</b> ${escHtml(preFilters.product.join(', '))}`);
+    if (preFilters.version.length)    parts.push(`<b>Version affectée</b> ${escHtml(preFilters.version.join(', '))}`);
+    if (preFilters.fixversion.length) parts.push(`<b>Version corrigée</b> ${escHtml(preFilters.fixversion.join(', '))}`);
+    document.getElementById('pf-active-summary').innerHTML = `Recherche avancée — ${parts.join(' &nbsp;·&nbsp; ')}`;
+    banner.classList.add('visible');
+  }
+
+  async function loadBugs() {
+    const domain  = CFG.jira_domain  || '';
+    const email   = CFG.jira_email   || '';
+    const token   = CFG.jira_token   || '';
+    const project = CFG.jira_project || '';
+    const period  = document.getElementById('period').value;
+    const err     = document.getElementById('jira-err');
+    const btn     = document.getElementById('jira-btn');
+
+    err.style.display = 'none';
+    if (!domain || !email || !token) {
+      err.textContent = 'Configuration manquante — cliquez sur Configuration.';
+      err.style.display = 'block'; return;
+    }
+
+    if (loadingAbort) { loadingAbort(); loadingAbort = null; }
+
+    let aborted = false;
+    const controller = new AbortController();
+    loadingAbort = () => { aborted = true; controller.abort(); };
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Chargement…';
+
+    const advancedActive = pfCount() > 0;
+    lastLoadWasAdvanced = advancedActive;
+
+    const params = new URLSearchParams(); // domaine et jeton : côté fonction Supabase
+    if (project) params.set('project', project);
+    if (advancedActive || reporterScope === 'all' || reporterScope === 'icar') params.set('all_reporters', 'true');
+    if (!advancedActive) {
+      if (period === 'custom') {
+        const from = document.getElementById('date-from').value;
+        const to   = document.getElementById('date-to').value;
+        if (from) params.set('date_from', from);
+        if (to)   params.set('date_to', to);
+      } else if (period === 'year') {
+        params.set('date_from', `${new Date().getFullYear()}-01-01`);
+      } else if (period) {
+        params.set('period', period);
+      }
+      // Équipe I'CAR DMS : Jira ne renvoie que le produit iCar, au lieu de tous les bugs
+      // (qui étaient ensuite écartés un par un dans le navigateur).
+      if (reporterScope === 'icar') params.set('products', ICAR_PRODUCTS.join(','));
+    }
+    if (preFilters.status.length)    params.set('statuses', preFilters.status.join(','));
+    if (preFilters.reporter.length)   params.set('reporter_ids', preFilters.reporter.join(','));
+    if (preFilters.assignee.length)   params.set('assignee_ids', preFilters.assignee.join(','));
+    if (preFilters.version.length)    params.set('versions', preFilters.version.join(','));
+    if (preFilters.fixversion.length) params.set('fixversions', preFilters.fixversion.join(','));
+    if (preFilters.client.length)     params.set('clients', preFilters.client.join(','));
+    if (preFilters.product.length)    params.set('products', preFilters.product.join(','));
+
+    try {
+      // Fonction Supabase « jira », action « recherche » : une page de 100 par appel, 10 000 tickets au plus
+      const filtres = Object.fromEntries(params);
+      let issues = [], suivant = null, domaine = domain;
+      do {
+        const r = await appelJira({ action: 'recherche', ...filtres, ...(suivant ? { suivant } : {}) });
+        if (aborted) return;
+        issues.push(...(r.issues || []));
+        suivant = r.suivant || null;
+        if (r.domaine) { domaine = r.domaine; if (CFG.jira_domain !== r.domaine) { CFG.jira_domain = r.domaine; updateHeaderStatus(); } }
+        btn.innerHTML = `<span class="spinner"></span>${issues.length} chargés…`;
+        document.getElementById('jira-raw-count').textContent = `${issues.length} chargés…`;
+        document.getElementById('jira-stats').style.display = 'flex';
+        document.getElementById('jira-welcome').hidden = true;
+      } while (suivant && issues.length < 10000);
+
+
+      all = parseIssues(issues, domaine);
+      finalizeLoad();
+
+      document.getElementById('jira-raw-count').textContent = `${all.length} chargés au total`;
+      render();
+    } catch(e) {
+      if (!aborted) { err.textContent = e.message; err.style.display = 'block'; }
+    } finally {
+      if (!aborted) { btn.disabled = false; btn.innerHTML = 'Charger'; loadingAbort = null; }
+    }
+  }
+
+  function initResizable() {
+    let dragging = false, justDragged = false, startX = 0, startW = 0, activeTh = null, activeHandle = null, activeColId = null;
+
+    document.querySelectorAll('#jira-table thead th').forEach(th => {
+      const handle = document.createElement('span');
+      handle.className = 'col-resizer';
+      handle.addEventListener('mousedown', e => {
+        dragging     = true;
+        justDragged  = false;
+        startX       = e.clientX;
+        startW       = th.getBoundingClientRect().width;
+        activeTh     = th;
+        activeHandle = handle;
+        activeColId  = [...th.classList].find(c => c.startsWith('col-'))?.replace('col-', '');
+        handle.classList.add('active');
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      th.appendChild(handle);
+    });
+
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const newW = Math.max(40, startW + (e.clientX - startX));
+      activeTh.style.width = newW + 'px';
+      syncTableWidth();
+      justDragged = true;
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      if (activeColId) {
+        const widths = loadColWidths();
+        widths[activeColId] = activeTh.style.width;
+        saveColWidths(widths);
+      }
+      activeHandle?.classList.remove('active');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      activeTh = activeHandle = null;
+      activeColId = null;
+    });
+
+    // Bloque le click qui suit immédiatement un drag (phase capture, avant l'onclick du th)
+    document.addEventListener('click', e => {
+      if (justDragged) { e.stopPropagation(); justDragged = false; }
+    }, true);
+  }
+
+  function sort(col) {
+    sortAsc = sortCol === col ? !sortAsc : true;
+    sortCol = col; render();
+  }
+
+  // Groupes du panneau ACTO. La barre de répartition les fusionne par couleur Jira.
+  const STATUS_GROUPS = [
+    { id: 'todo',   color: 'grey',  statuses: ['Backlog', 'À faire'] },
+    { id: 'active', color: 'blue',  statuses: ['Blocked', 'En cours', 'Revue en cours'] },
+    { id: 'wait',   color: 'blue',  statuses: ['Pending Test', 'Pending Support', 'Pending Customer'] },
+    { id: 'closed', color: 'green', statuses: ['Ready to be Released', 'Terminé(e)', 'Résolu', 'Ceased', 'Rejeté'] },
+  ];
+  const STATUS_COLOR_LABELS = { grey: 'À traiter', blue: 'Actifs et en attente', green: 'Clôture' };
+
+  function renderStatusBar(by, total) {
+    const byColor = {};
+    STATUS_GROUPS.forEach(group => {
+      const n = group.statuses.reduce((sum, s) => sum + by(s), 0);
+      document.getElementById(`fam-${group.id}`).textContent = n;
+      byColor[group.color] = (byColor[group.color] || 0) + n;
+    });
+    const entries = Object.entries(byColor);
+    const bar = document.getElementById('status-bar');
+    bar.innerHTML = entries.filter(([, n]) => n).map(([color, n]) => {
+      const pct = total ? Math.round(n / total * 100) : 0;
+      return `<span class="status-seg" style="flex-grow:${n};--tone:var(--st-${color}-fg)" title="${STATUS_COLOR_LABELS[color]} : ${n} (${pct} %)"></span>`;
+    }).join('');
+    bar.setAttribute('aria-label', 'Répartition des tickets : ' + entries.map(([color, n]) => `${STATUS_COLOR_LABELS[color]} ${n}`).join(', '));
+  }
+
+  function updateSortIndicator() {
+    document.querySelectorAll('#jira-table thead th').forEach(th => {
+      const active = th.classList.contains(`col-${sortCol}`);
+      th.classList.toggle('sort-asc',  active && sortAsc);
+      th.classList.toggle('sort-desc', active && !sortAsc);
+    });
+  }
+
+  function render() {
+    const search = document.getElementById('search').value.toLowerCase();
+    const fr     = document.getElementById('f-reporter').value;
+    const vf     = document.getElementById('f-version').value;
+    const vfx    = document.getElementById('f-fixversion').value;
+    const cf     = document.getElementById('f-client').value;
+
+    const matchesClient = b => {
+      if (!cf) return true;
+      if (cf === 'Sans client') return !b.client || b.client === '-';
+      return !!b.client && b.client !== '-' && b.client.split(', ').includes(cf);
+    };
+    const matchesVersion = b => {
+      if (!vf) return true;
+      if (vf === 'Sans version') return !b.versions || b.versions === '-';
+      return !!b.versions && b.versions !== '-' && b.versions.split(', ').includes(vf);
+    };
+    const matchesFixVersion = b => {
+      if (!vfx) return true;
+      if (vfx === 'Sans version') return !b.fixversions || b.fixversions === '-';
+      return !!b.fixversions && b.fixversions !== '-' && b.fixversions.split(', ').includes(vfx);
+    };
+
+    const baseFilter = b =>
+      (lastLoadWasAdvanced || reporterScope === 'all' || reporterScope === 'icar' || ALLOWED_REPORTERS.includes(b.reporter.toLowerCase())) &&
+      (lastLoadWasAdvanced || reporterScope !== 'icar' || b.product.toLowerCase().includes('icar')) &&
+      (!search || b.key.toLowerCase().includes(search) || b.summary.toLowerCase().includes(search) || b.reporter.toLowerCase().includes(search) || b.product.toLowerCase().includes(search));
+
+    const listForVersions    = all.filter(b => baseFilter(b) && (!fr || b.reporter === fr) && matchesClient(b));
+    const listForFixVersions = all.filter(b => baseFilter(b) && (!fr || b.reporter === fr) && matchesClient(b) && matchesVersion(b));
+    const listForClients  = all.filter(b => baseFilter(b) && (!fr || b.reporter === fr) && matchesVersion(b) && matchesFixVersion(b));
+    const listForTechs    = all.filter(b => baseFilter(b) && matchesVersion(b) && matchesFixVersion(b) && matchesClient(b));
+
+    const listForStats = listForTechs.filter(b => (!fr || b.reporter === fr));
+
+    let list = listForStats.filter(b => (!filterStatus || filterStatus.includes(b.status))).sort((a, b) => {
+      let va = a[sortCol] || '', vb = b[sortCol] || '';
+      if (sortCol === 'created') { va = new Date(va); vb = new Date(vb); }
+      else { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+      return sortAsc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1);
+    });
+
+    // Les tuiles de statut sont calculées sur listForStats (non filtré par le statut
+    // sélectionné), pour que cliquer un statut ne fasse pas disparaître les autres compteurs.
+    const total = listForStats.length;
+    const pct   = n => total ? Math.round(n / total * 100) + '%' : '–';
+    const by    = s => listForStats.filter(b => b.status === s).length;
+
+    const setS = (id, pid, n) => {
+      document.getElementById(id).textContent = n;
+      document.getElementById(pid).textContent = id === 's-total' ? '' : pct(n);
+    };
+    setS('s-total',   'sp-total',   total);
+    setS('s-backlog', 'sp-backlog', by('Backlog'));
+    setS('s-todo',    'sp-todo',    by('À faire'));
+    setS('s-ready',   'sp-ready',   by('Ready to be Released'));
+    setS('s-done',    'sp-done',    by('Terminé(e)') + by('Résolu'));
+    setS('s-pending', 'sp-pending', by('Pending Test'));
+    setS('s-ceased',   'sp-ceased',   by('Ceased') + by('Rejeté'));
+    setS('s-blocked',  'sp-blocked',  by('Blocked'));
+    setS('s-encours',  'sp-encours',  by('En cours'));
+    setS('s-psupport',  'sp-psupport',  by('Pending Support'));
+    setS('s-pcustomer', 'sp-pcustomer', by('Pending Customer'));
+    setS('s-revue',    'sp-revue',    by('Revue en cours'));
+
+    renderStatusBar(by, total);
+
+    // Compteur par technicien
+    const techCounts = {};
+    listForTechs.forEach(b => { techCounts[b.reporter] = (techCounts[b.reporter] || 0) + 1; });
+    const techEntries = Object.entries(techCounts).sort((a, b) => b[1] - a[1]);
+    const maxCount = techEntries[0]?.[1] || 1;
+    document.getElementById('tech-list').innerHTML = techEntries
+      .map(([name, count]) => {
+        const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const barWidth = Math.round(count / maxCount * 100);
+        const selected = fr === name ? ' selected' : '';
+        return `<div class="tech-row${selected}" data-name="${escHtml(name)}" onclick="filterByTech(this.dataset.name)">
+          <div class="tech-row-bar" style="width:${barWidth}%"></div>
+          <div class="tech-avatar ${poleClass(name)}">${escHtml(initials)}</div>
+          <span class="tech-row-name">${escHtml(name)}</span>
+          <span class="tech-row-count">${count}</span>
+        </div>`;
+      }).join('');
+
+    // Compteur par client
+    const clientCounts = {};
+    listForClients.forEach(b => {
+      const cls = b.client && b.client !== '-' ? b.client.split(', ') : ['Sans client'];
+      cls.forEach(c => { const t = c.trim(); clientCounts[t] = (clientCounts[t] || 0) + 1; });
+    });
+    const clientEntries = Object.entries(clientCounts).sort((a, b) => {
+      if (a[0] === 'Sans client') return 1;
+      if (b[0] === 'Sans client') return -1;
+      return b[1] - a[1];
+    });
+    const maxClientCount = Math.max(1, ...clientEntries.filter(([n]) => n !== 'Sans client').map(([, c]) => c));
+    document.getElementById('client-list').innerHTML = clientEntries.length
+      ? clientEntries.map(([name, count]) => {
+          const barWidth = name === 'Sans client' ? 0 : Math.round(count / maxClientCount * 100);
+          const selected = cf === name ? ' selected' : '';
+          return `<div class="tech-row${selected}" data-name="${escHtml(name)}" onclick="filterByClient(this.dataset.name)">
+            <div class="tech-row-bar" style="width:${barWidth}%"></div>
+            <span class="tech-row-name">${escHtml(name)}</span>
+            <span class="tech-row-count">${count}</span>
+          </div>`;
+        }).join('')
+      : '<div class="ver-empty">Aucun client trouvé.</div>';
+
+    // Compteur par version — groupé avec détail (indépendant du filtre de version en cours)
+    const verCounts = {};
+    listForVersions.forEach(b => {
+      const vers = b.versions && b.versions !== '-' ? b.versions.split(', ') : ['Sans version'];
+      vers.forEach(v => { const t = v.trim(); verCounts[t] = (verCounts[t] || 0) + 1; });
+    });
+    const groups = {};
+    Object.entries(verCounts).forEach(([name, count]) => {
+      const g = groupOf(name);
+      if (!groups[g]) groups[g] = { total: 0, versions: [] };
+      groups[g].total += count;
+      groups[g].versions.push([name, count]);
+    });
+    Object.values(groups).forEach(g => g.versions.sort((a, b) => cmpVer(b[0], a[0])));
+    const sortedGroups = Object.entries(groups).sort((a, b) => GROUP_ORDER.indexOf(a[0]) - GROUP_ORDER.indexOf(b[0]));
+    document.getElementById('versions-list').innerHTML = sortedGroups.length
+      ? sortedGroups.map(([gName, { versions }]) => {
+          const maxInGroup = Math.max(1, ...versions.filter(([name]) => name !== 'Sans version').map(([, c]) => c));
+          const rows = versions.map(([name, count]) => {
+            const bar = name === 'Sans version' ? 0 : Math.round(count / maxInGroup * 100);
+            const selected = vf === name ? ' selected' : '';
+            return `<div class="ver-row${selected}" data-version="${escHtml(name)}" onclick="filterByVersion(this.dataset.version)">
+              <div class="ver-row-bar" style="width:${bar}%"></div>
+              <span class="ver-row-name">${escHtml(name)}</span>
+              <span class="ver-row-count">${count}</span>
+            </div>`;
+          }).join('');
+          return `<div class="ver-group-header">${escHtml(gName)}</div>${rows}`;
+        }).join('')
+      : '<div class="ver-empty">Aucune version trouvée.</div>';
+
+    // Compteur fix versions — filtré par la version affectée sélectionnée
+    const fixCounts = {};
+    listForFixVersions.forEach(b => {
+      const vers = b.fixversions && b.fixversions !== '-' ? b.fixversions.split(', ') : ['Sans version'];
+      vers.forEach(v => { const t = v.trim(); fixCounts[t] = (fixCounts[t] || 0) + 1; });
+    });
+    const fixGroups = {};
+    Object.entries(fixCounts).forEach(([name, count]) => {
+      const g = groupOf(name);
+      if (!fixGroups[g]) fixGroups[g] = { total: 0, versions: [] };
+      fixGroups[g].total += count;
+      fixGroups[g].versions.push([name, count]);
+    });
+    Object.values(fixGroups).forEach(g => g.versions.sort((a, b) => cmpVer(b[0], a[0])));
+    const sortedFixGroups = Object.entries(fixGroups).sort((a, b) => GROUP_ORDER.indexOf(a[0]) - GROUP_ORDER.indexOf(b[0]));
+    document.getElementById('fixversions-list').innerHTML = sortedFixGroups.length
+      ? sortedFixGroups.map(([gName, { versions }]) => {
+          const maxInGroup = Math.max(1, ...versions.filter(([name]) => name !== 'Sans version').map(([, c]) => c));
+          const rows = versions.map(([name, count]) => {
+            const bar = name === 'Sans version' ? 0 : Math.round(count / maxInGroup * 100);
+            const selected = vfx === name ? ' selected' : '';
+            return `<div class="ver-row${selected}" data-version="${escHtml(name)}" onclick="filterByFixVersion(this.dataset.version)">
+              <div class="ver-row-bar" style="width:${bar}%"></div>
+              <span class="ver-row-name">${escHtml(name)}</span>
+              <span class="ver-row-count">${count}</span>
+            </div>`;
+          }).join('');
+          return `<div class="ver-group-header">${escHtml(gName)}</div>${rows}`;
+        }).join('')
+      : '<div class="ver-empty">Aucune version corrigée trouvée.</div>';
+
+    const updateBadge = (id, nameId, val) => {
+      const el = document.getElementById(id);
+      el.classList.toggle('visible', !!val);
+      if (val) document.getElementById(nameId).textContent = val;
+    };
+    updateBadge('badge-reporter',   'badge-reporter-name',   document.getElementById('f-reporter').value);
+    updateBadge('badge-version',    'badge-version-name',    document.getElementById('f-version').value);
+    updateBadge('badge-fixversion', 'badge-fixversion-name', document.getElementById('f-fixversion').value);
+    updateBadge('badge-client',     'badge-client-name',     document.getElementById('f-client').value);
+
+    document.getElementById('jira-count').textContent = `${list.length} ticket${list.length > 1 ? 's' : ''} affiché${list.length > 1 ? 's' : ''}`;
+    document.getElementById('jira-empty').style.display = list.length ? 'none' : 'flex';
+    document.getElementById('jira-table').style.display = list.length ? '' : 'none';
+    updateSortIndicator();
+
+    document.getElementById('tbody').innerHTML = list.map(b => {
+      const sc = STATUS_CLASSES[b.status] || 'sb-muted';
+      const d = b.created ? new Date(b.created).toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'}) : '–';
+      return `<tr>
+        <td class="date-cell col-created">${d}</td>
+        <td class="col-key"><a class="key" href="${escHtml(b.url)}" target="_blank">${escHtml(b.key)}</a></td>
+        <td class="col-type"><span class="type-tag${b.type === 'Bug' ? '' : ' type-autre'}">${escHtml(b.type || '–')}</span></td>
+        <td class="col-summary"><div class="summary" title="${escHtml(b.summary)}">${escHtml(b.summary)}</div></td>
+        <td class="col-status"><span class="badge ${sc}">${escHtml(b.status)}</span></td>
+        <td class="reporter-name col-reporter">${poleClass(b.reporter) ? `<span class="pole-dot ${poleClass(b.reporter)}"></span> ` : ''}${escHtml(b.reporter)}</td>
+        <td class="reporter-name col-assignee">${escHtml(b.assignee)}</td>
+        <td class="summary col-product" title="${escHtml(b.product)}">${escHtml(b.product)}</td>
+        <td class="summary col-client" title="${escHtml(b.client)}">${escHtml(b.client)}</td>
+        <td class="summary col-versions"    title="${escHtml(b.versions)}">${escHtml(b.versions)}</td>
+        <td class="summary col-fixversions" title="${escHtml(b.fixversions)}">${escHtml(b.fixversions)}</td>
+      </tr>`;
+    }).join('');
+    applyColumns();
+  }
+
+  // ── Zendesk ─────────────────────────────────────────────────────────────────
+</script>
+</body>
+</html>
