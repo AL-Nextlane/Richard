@@ -13,8 +13,6 @@ Pages statiques (HTML, CSS et JavaScript sans compilation) servies par GitHub Pa
 | `jira.html` | Page Atlassian, affichée dans le tableau de bord |
 | `incoherence_Zendesk-JIRA_v3.html` | Le module « Incohérence Zendesk/Jira » seul |
 | `supabase/functions/` | Les Edge Functions : `gateway`, `jira`, `zendesk-affecter`, `zendesk-tableau`, `zendesk-verif` |
-| `supabase/sql/` | Les scripts SQL, numérotés, à exécuter dans l'ordre ; `anciens-scripts/` pour l'historique |
-| `supabase/outils/` | Code mis de côté, non déployé |
 | `maquettes/` | Maquettes d'écrans |
 | `docs/` | Notes de conception |
 
@@ -24,10 +22,10 @@ L'application d'affectation des tickets a son propre dépôt ; elle utilise la m
 
 - **Pages** : un push sur `main` publie le site avec GitHub Pages.
 - **Fonctions** : à redéployer dans Supabase après chaque modification de `supabase/functions/<nom>/index.ts`.
-- **SQL** : chaque nouveau script de `supabase/sql/` s'exécute une fois dans le SQL Editor de Supabase.
+- **SQL** : les scripts SQL sont gardés en local, non publiés ; chacun s'exécute une fois dans le SQL Editor de Supabase.
 
 ## Secrets
 
 Aucun secret dans ce dépôt. Les clés (Zendesk, Jira, e-mails, AutoUpdater du Gateway) sont dans les secrets des Edge Functions de Supabase. La clé anon présente dans les pages est publique par nature ; l'accès aux données est contrôlé par les règles RLS et les fonctions.
 
-Fichiers locaux jamais publiés (voir `.gitignore`) : `CLAUDE.md`, `reponses`, `config.json`, `updSettings.json`.
+Fichiers locaux jamais publiés (voir `.gitignore`) : `CLAUDE.md`, `reponses`, `config.json`, `updSettings.json`, `supabase/sql/`, `supabase/outils/`.

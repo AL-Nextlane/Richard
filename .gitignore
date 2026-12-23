@@ -9,3 +9,7 @@ updSettings.json
 # Brouillons de réponses et configuration locale (23/12)
 reponses
 config.json
+
+# Scripts SQL et code mis de côté : gardés en local seulement, jamais publiés (23/12)
+supabase/sql/
+supabase/outils/

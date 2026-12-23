@@ -596,14 +596,14 @@ async function actionPris(base: string, body: any): Promise<Response> {
 
 // ===================== Action « orgs » (ancienne fonction zendesk-orgs) =====================
 // Action « orgs » : LECTURE SEULE, ne modifie rien dans Zendesk.
-// Liste les organisations Zendesk et leur code de groupe client, porté par un tag « grp_c… » (ex. grp_c100517).
+// Liste les organisations Zendesk et leur code de groupe client, porté par un tag « grp_c… » (ex. grp_c123456).
 // Sert à rassembler automatiquement les organisations d'un même groupe dans l'onglet Statistiques client.
 // Corps :
 //   { "noms": ["…", …] }           → groupe de ces organisations (60 au plus) et nom proposé de chaque groupe
 //                                    (utilisé par le programme ; recherche ciblée, sans relire toutes les organisations)
 //   {}                             → résumé (compteurs, plus gros groupes, exemples)
-//   { "groupe": "grp_c100517" }    → organisations de ce groupe
-//   { "recherche": "kroely" }      → organisations dont le nom contient ce texte (50 au plus)
+//   { "groupe": "grp_c123456" }    → organisations de ce groupe
+//   { "recherche": "dupont" }      → organisations dont le nom contient ce texte (50 au plus)
 //   { "complet": true }            → toute la liste (volumineux)
 //
 // Mêmes secrets que les autres fonctions Zendesk. Test : en-tête « x-cle-admin » = clé secrète du projet.
@@ -617,7 +617,7 @@ const orgs_GRP = /^grp_c/i;
 
 
 
-// Nom proposé pour un groupe : l'organisation qui porte son numéro (grp_c101043 → « … (C101043) »),
+// Nom proposé pour un groupe : l'organisation qui porte son numéro (grp_c123456 → « … (C123456) »),
 // sinon celle qui contient « HOLDING », sinon la première ; sans « - HOLDING » ni le numéro entre parenthèses
 function orgs_groupName(code: string, membres: string[]): string {
   const num = code.replace(/^grp_c/i, "");
@@ -629,7 +629,7 @@ function orgs_groupName(code: string, membres: string[]): string {
 async function actionOrgs(base: string, body: any): Promise<Response> {
 
   try {
-    // Recherche ciblée : { "noms": ["MAURIN - HOLDING (C101043)", …] } (60 au plus)
+    // Recherche ciblée : { "noms": ["DUPONT - HOLDING (C123456)", …] } (60 au plus)
     // → { organisations: [{ nom, trouve, groupe }], groupes: { grp_c…: { nom_propose, membres, total } } }
     if (Array.isArray(body.noms)) {
       const noms: string[] = [...new Set(body.noms.map((n: unknown) => String(n || "").trim()).filter(Boolean))].slice(0, 60) as string[];
@@ -675,12 +675,12 @@ async function actionOrgs(base: string, body: any): Promise<Response> {
       groupes_distincts: new Set(out.filter((o) => o.groupe).map((o) => o.groupe)).size,
     };
     const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-    // { "groupe": "grp_c100517" } → les organisations de ce groupe
+    // { "groupe": "grp_c123456" } → les organisations de ce groupe
     if (body.groupe) {
       const g = norm(body.groupe);
       return reply({ ...resume, groupe: body.groupe, organisations: out.filter((o) => [o.groupe, ...(o.autres_groupes || [])].some((x) => norm(x) === g)) });
     }
-    // { "recherche": "kroely" } → les organisations dont le nom contient ce texte (50 au plus)
+    // { "recherche": "dupont" } → les organisations dont le nom contient ce texte (50 au plus)
     if (body.recherche) {
       const q = norm(body.recherche), hits = out.filter((o) => norm(o.nom).includes(q));
       return reply({ ...resume, recherche: body.recherche, trouvees: hits.length, organisations: hits.slice(0, 50) });
